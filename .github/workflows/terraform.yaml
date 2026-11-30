@@ -3,10 +3,6 @@ on:
   pull_request:
     paths:
       - "infrastructure/**/*"
-      - "mise.toml"
-      - "mise.lock"
-      - ".github/actions/mise/**"
-      - ".mise/locks/**"
 
 concurrency:
   group: ${{github.workflow}}-${{github.head_ref}}
@@ -25,11 +21,15 @@ jobs:
           path: ~/.tflint.d/plugins
           key: tflint-${{ hashFiles('.tflint.hcl') }}
 
-      - name: setup Terraform and TFLint
-        uses: ./.github/actions/mise
+      - name: setup Terraform
+        uses: hashicorp/setup-terraform@v3
         with:
-          working-directory: infrastructure
-          tools: terraform tflint
+          terraform_version: 1.7
+
+      - uses: terraform-linters/setup-tflint@v4
+        name: Setup TFLint
+        with:
+          tflint_version: v0.50.3
 
       - name: terraform init
         run: terraform init

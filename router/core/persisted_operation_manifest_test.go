@@ -190,7 +190,7 @@ func TestManifestWarmupKeepsAPQOperationsOutsideManifest(t *testing.T) {
 func newManifestWarmup(processor *OperationProcessor) *CacheWarmupPlanningProcessor {
 	return NewCacheWarmupPlanningProcessor(&CacheWarmupPlanningProcessorOptions{
 		OperationProcessor: processor,
-		OperationPlanner:   NewOperationPlanner(&Executor{}, manifestWarmupPlanCache{}, nil, nil),
+		OperationPlanner:   NewOperationPlanner(&Executor{}, manifestWarmupPlanCache{}, nil, nil, false),
 	})
 }
 

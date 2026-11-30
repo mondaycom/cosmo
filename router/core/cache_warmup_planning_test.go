@@ -66,7 +66,7 @@ func TestCacheWarmupPlanningProcessorPersistedCacheHit(t *testing.T) {
 
 	warmup := NewCacheWarmupPlanningProcessor(&CacheWarmupPlanningProcessorOptions{
 		OperationProcessor: processor,
-		OperationPlanner:   NewOperationPlanner(&Executor{}, warmupCachedPlan{}, nil, nil),
+		OperationPlanner:   NewOperationPlanner(&Executor{}, warmupCachedPlan{}, nil, nil, false),
 	})
 	result, err := warmup.ProcessOperation(t.Context(), &nodev1.Operation{
 		Request: &nodev1.OperationRequest{

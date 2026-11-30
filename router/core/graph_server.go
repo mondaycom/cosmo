@@ -45,6 +45,7 @@ import (
 	"github.com/wundergraph/cosmo/router/internal/recoveryhandler"
 	"github.com/wundergraph/cosmo/router/internal/requestlogger"
 	"github.com/wundergraph/cosmo/router/pkg/config"
+	"github.com/wundergraph/cosmo/router/pkg/mondaytweaks"
 	"github.com/wundergraph/cosmo/router/pkg/cors"
 	"github.com/wundergraph/cosmo/router/pkg/execution_config"
 	"github.com/wundergraph/cosmo/router/pkg/grpcconnector"
@@ -1333,22 +1334,30 @@ func (s *graphServer) buildGraphMux(
 		return nil, fmt.Errorf("failed to process retry options: %w", err)
 	}
 
+	subscriptionClientOptions := &SubscriptionClientOptions{
+		PingInterval:              s.engineExecutionConfiguration.WebSocketClientPingInterval,
+		PingTimeout:               s.engineExecutionConfiguration.WebSocketClientPingTimeout,
+		WriteTimeout:              s.engineExecutionConfiguration.WebSocketClientWriteTimeout,
+		AckTimeout:                s.engineExecutionConfiguration.WebSocketClientAckTimeout,
+		ReadLimit:                 int64(s.engineExecutionConfiguration.WebSocketClientReadLimit),
+		DefaultErrorExtensionCode: s.subgraphErrorPropagation.DefaultExtensionCode,
+	}
+	// Client-facing WebSocket subscriptions are disabled; skip upstream ping loops
+	// that would otherwise start one goroutine per subgraph datasource factory.
+	if mondaytweaks.DisableUpstreamSubscriptionPingWhenClientWebSocketDisabled.Load() &&
+		s.webSocketConfiguration != nil && !s.webSocketConfiguration.Enabled {
+		subscriptionClientOptions.PingInterval = 0
+	}
+
 	ecb := &ExecutorConfigurationBuilder{
-		introspection:    s.introspection,
-		baseURL:          s.baseURL,
-		baseTripper:      s.baseTransport,
-		subgraphTrippers: subgraphTippers,
-		pluginHost:       s.connector,
-		logger:           s.logger,
-		trackUsageInfo:   s.graphqlMetricsConfig.Enabled || s.metricConfig.Prometheus.PromSchemaFieldUsage.Enabled,
-		subscriptionClientOptions: &SubscriptionClientOptions{
-			PingInterval:              s.engineExecutionConfiguration.WebSocketClientPingInterval,
-			PingTimeout:               s.engineExecutionConfiguration.WebSocketClientPingTimeout,
-			WriteTimeout:              s.engineExecutionConfiguration.WebSocketClientWriteTimeout,
-			AckTimeout:                s.engineExecutionConfiguration.WebSocketClientAckTimeout,
-			ReadLimit:                 int64(s.engineExecutionConfiguration.WebSocketClientReadLimit),
-			DefaultErrorExtensionCode: s.subgraphErrorPropagation.DefaultExtensionCode,
-		},
+		introspection:             s.introspection,
+		baseURL:                   s.baseURL,
+		baseTripper:               s.baseTransport,
+		subgraphTrippers:          subgraphTippers,
+		pluginHost:                s.connector,
+		logger:                    s.logger,
+		trackUsageInfo:            s.graphqlMetricsConfig.Enabled || s.metricConfig.Prometheus.PromSchemaFieldUsage.Enabled,
+		subscriptionClientOptions: subscriptionClientOptions,
 		transportOptions: &TransportOptions{
 			SubgraphTransportOptions:      s.subgraphTransportOptions,
 			PreHandlers:                   s.preOriginHandlers,
@@ -1441,7 +1450,7 @@ func (s *graphServer) buildGraphMux(
 		}
 	}
 
-	operationPlanner := NewOperationPlanner(executor, gm.caches.Plan, gm.caches.PlanFallback, s.planningDurationOverride)
+	operationPlanner := NewOperationPlanner(executor, gm.caches.Plan, gm.caches.PlanFallback, s.planningDurationOverride, sizeAwarePlanCacheEnabled(s.engineExecutionConfiguration))
 
 	// We support the MCP only on the base graph. Feature flags are not supported yet.
 	if opts.IsBaseGraph() && s.mcpServer != nil {

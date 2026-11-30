@@ -6,6 +6,7 @@ import (
 
 	"github.com/dgraph-io/ristretto/v2"
 
+	"github.com/wundergraph/cosmo/router/pkg/mondaytweaks"
 	"github.com/wundergraph/cosmo/router/pkg/slowplancache"
 )
 
@@ -114,9 +115,17 @@ func buildOperationCaches(srv *graphServer) (_ *OperationCaches, computeSha256 b
 	// different inputs that would generate the same execution plan
 
 	if srv.engineExecutionConfiguration.ExecutionPlanCacheSize > 0 {
+		// planCacheMaxCost is the ExecutionPlanCacheSize entry count by default. When
+		// SizeAwarePlanCache is enabled the cache instead evicts by estimated retained heap
+		// (see estimatePlanCacheCost / planCacheCost), so MaxCost becomes a byte budget while
+		// NumCounters stays keyed to the expected entry count for TinyLFU admission.
+		planCacheMaxCost := srv.engineExecutionConfiguration.ExecutionPlanCacheSize
+		if sizeAwarePlanCacheEnabled(srv.engineExecutionConfiguration) {
+			planCacheMaxCost = srv.engineExecutionConfiguration.ExecutionPlanCacheSize * mondaytweaks.PlanCacheSizeAwareBudgetPerSlotBytes.Load()
+		}
 		planCacheConfig := &ristretto.Config[uint64, *planWithMetaData]{
 			Metrics:            srv.metricConfig.OpenTelemetry.GraphqlCache || srv.metricConfig.Prometheus.GraphqlCache,
-			MaxCost:            srv.engineExecutionConfiguration.ExecutionPlanCacheSize,
+			MaxCost:            planCacheMaxCost,
 			NumCounters:        srv.engineExecutionConfiguration.ExecutionPlanCacheSize * 10,
 			IgnoreInternalCost: true,
 			BufferItems:        64,
