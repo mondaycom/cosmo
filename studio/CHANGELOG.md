@@ -4,6 +4,137 @@ Binaries are attached to the github release otherwise all images can be found [h
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.191.0](https://github.com/wundergraph/cosmo/compare/studio@0.190.0...studio@0.191.0) (2026-11-30)
+
+### Features
+
+* load `HubSpot` when available ([#3598](https://github.com/wundergraph/cosmo/issues/3598)) ([8d2689f](https://github.com/wundergraph/cosmo/commit/8d2689f5ca9788373dbf19c91f5ef989345725b7)) (@wilsonrivera)
+
+## [0.190.0](https://github.com/wundergraph/cosmo/compare/studio@0.189.0...studio@0.190.0) (2026-11-25)
+
+### Features
+
+* make public collection names unique ([#3582](https://github.com/wundergraph/cosmo/issues/3582)) ([1a072ba](https://github.com/wundergraph/cosmo/commit/1a072ba78c80cfd7ac704b2a36e6d5a18dd48891)) (@JivusAyrus)
+
+### Bug Fixes
+
+* show a new group and open its sheet right after creating it ([#3588](https://github.com/wundergraph/cosmo/issues/3588)) ([6e4c022](https://github.com/wundergraph/cosmo/commit/6e4c0224720220c837227a3d986f4c7b4761a575)) (@JivusAyrus)
+
+## [0.189.0](https://github.com/wundergraph/cosmo/compare/studio@0.188.0...studio@0.189.0) (2026-11-24)
+
+### Features
+
+* add subgraph-scoped check approver role ([#3532](https://github.com/wundergraph/cosmo/issues/3532)) ([9d9009a](https://github.com/wundergraph/cosmo/commit/9d9009a3a39289960d04d48dda3824a006092dcd)) (@JivusAyrus)
+
+## [0.188.0](https://github.com/wundergraph/cosmo/compare/studio@0.187.0...studio@0.188.0) (2026-11-23)
+
+### Features
+
+* **studio:** move Apollo migration into a tab on the create graph page ([#3566](https://github.com/wundergraph/cosmo/issues/3566)) ([d5e5b72](https://github.com/wundergraph/cosmo/commit/d5e5b72d99e2ffcb1dd6ce74004524be786e978d)) (@gausie)
+
+## [0.187.0](https://github.com/wundergraph/cosmo/compare/studio@0.186.10...studio@0.187.0) (2026-11-19)
+
+### Features
+
+* **studio:** add an export audit logs dialog for Splunk streaming ([#3541](https://github.com/wundergraph/cosmo/issues/3541)) ([b0e0dee](https://github.com/wundergraph/cosmo/commit/b0e0dee38ce5445b1be050e27c979d27ec1e9471)) (@gausie)
+
+## [0.186.10](https://github.com/wundergraph/cosmo/compare/studio@0.186.9...studio@0.186.10) (2026-11-19)
+
+### Bug Fixes
+
+* **studio:** upgrade Next.js to 15.5.29 for security advisories ([#3555](https://github.com/wundergraph/cosmo/issues/3555)) ([71859d5](https://github.com/wundergraph/cosmo/commit/71859d533e4da4d01edd31cb901bcc3c9037d991)) (@thisisnithin)
+
+## [0.186.9](https://github.com/wundergraph/cosmo/compare/studio@0.186.8...studio@0.186.9) (2026-11-18)
+
+**Note:** Version bump only for package studio
+
+## [0.186.8](https://github.com/wundergraph/cosmo/compare/studio@0.186.7...studio@0.186.8) (2026-11-16)
+
+**Note:** Version bump only for package studio
+
+## [0.186.7](https://github.com/wundergraph/cosmo/compare/studio@0.186.6...studio@0.186.7) (2026-11-13)
+
+**Note:** Version bump only for package studio
+
+## [0.186.6](https://github.com/wundergraph/cosmo/compare/studio@0.186.5...studio@0.186.6) (2026-11-12)
+
+### Bug Fixes
+
+* migrate all packages to Zod v4 ([#3511](https://github.com/wundergraph/cosmo/issues/3511)) ([68cc6a9](https://github.com/wundergraph/cosmo/commit/68cc6a9631b45ba4614963299dbc1186c661bdff)) (@comatory)
+
+## [0.186.5](https://github.com/wundergraph/cosmo/compare/studio@0.186.4...studio@0.186.5) (2026-11-10)
+
+**Note:** Version bump only for package studio
+
+## [0.186.4](https://github.com/wundergraph/cosmo/compare/studio@0.186.3...studio@0.186.4) (2026-11-09)
+
+**Note:** Version bump only for package studio
+
+## [0.186.3](https://github.com/wundergraph/cosmo/compare/studio@0.186.2...studio@0.186.3) (2026-11-09)
+
+**Note:** Version bump only for package studio
+
+## [0.186.2](https://github.com/wundergraph/cosmo/compare/studio@0.186.1...studio@0.186.2) (2026-11-05)
+
+### Bug Fixes
+
+* **deps:** upgrade handlebars, shell-quote and dompurify for critical advisories ([#3475](https://github.com/wundergraph/cosmo/issues/3475)) ([2f4f116](https://github.com/wundergraph/cosmo/commit/2f4f11615ed2533cdcf613120dd3d5176aef2cbc)) (@pepol)
+
+## [0.186.1](https://github.com/wundergraph/cosmo/compare/studio@0.186.0...studio@0.186.1) (2026-10-29)
+
+**Note:** Version bump only for package studio
+
+## [0.186.0](https://github.com/wundergraph/cosmo/compare/studio@0.185.0...studio@0.186.0) (2026-10-27)
+
+### Features
+
+* add bill-due flag and unpaid balance banner for organizations ([#3423](https://github.com/wundergraph/cosmo/issues/3423)) ([d8e111a](https://github.com/wundergraph/cosmo/commit/d8e111a126262c67c7aa43e6329b47380dd067f0)) (@JivusAyrus)
+
+## [0.185.0](https://github.com/wundergraph/cosmo/compare/studio@0.184.1...studio@0.185.0) (2026-10-27)
+
+### Features
+
+* add operation collections to the studio playground ([#3358](https://github.com/wundergraph/cosmo/issues/3358)) ([f146c7a](https://github.com/wundergraph/cosmo/commit/f146c7ac1eb5bdb47da094a8621d4548ed4b3002)) (@JivusAyrus)
+* set a higher limit to routers showable in studio ([#3412](https://github.com/wundergraph/cosmo/issues/3412)) ([c1f0c00](https://github.com/wundergraph/cosmo/commit/c1f0c008b12128ac81c417feb587ec54b85f42bb)) (@alepane21)
+* **studio:** show response cache data in the request trace ([#3391](https://github.com/wundergraph/cosmo/issues/3391)) ([628788a](https://github.com/wundergraph/cosmo/commit/628788ae7adbec80437492bd16c75f6174b80ab0)) (@SkArchon)
+
+## [0.184.1](https://github.com/wundergraph/cosmo/compare/studio@0.184.0...studio@0.184.1) (2026-10-23)
+
+### Bug Fixes
+
+* patch October 2026 Node.js security advisories in Cosmo ([#3410](https://github.com/wundergraph/cosmo/issues/3410)) ([9e17bf9](https://github.com/wundergraph/cosmo/commit/9e17bf98e57f24883d10fbc47d2e33ebca35c772)) (@comatory)
+
+## [0.184.0](https://github.com/wundergraph/cosmo/compare/studio@0.183.3...studio@0.184.0) (2026-10-22)
+
+### Features
+
+* show feature subgraphs in playground and schema dropdowns ([#3196](https://github.com/wundergraph/cosmo/issues/3196)) ([1a0e5af](https://github.com/wundergraph/cosmo/commit/1a0e5af27cd00feee557918cbafd7a4132826e6b)) (@gausie)
+
+### Bug Fixes
+
+* show feature flag changelogs separately from the base graph in studio ([#3397](https://github.com/wundergraph/cosmo/issues/3397)) ([a860f6c](https://github.com/wundergraph/cosmo/commit/a860f6c6bac07235ac23e5bc7c0ddb21fa2ab270)) (@JivusAyrus)
+* **studio:** patch Next.js security advisories ([#3407](https://github.com/wundergraph/cosmo/issues/3407)) ([53714b4](https://github.com/wundergraph/cosmo/commit/53714b46b357f2ad6c939a882bb6edfdba343e01)) (@comatory)
+
+## [0.183.3](https://github.com/wundergraph/cosmo/compare/studio@0.183.2...studio@0.183.3) (2026-10-21)
+
+### Bug Fixes
+
+* introspection for input deprecated fields in the playground ([#3394](https://github.com/wundergraph/cosmo/issues/3394)) ([b7f1b8e](https://github.com/wundergraph/cosmo/commit/b7f1b8ee66913b437cdaad60cfb5a858012d6e82)) (@JivusAyrus)
+
+## [0.183.2](https://github.com/wundergraph/cosmo/compare/studio@0.183.1...studio@0.183.2) (2026-10-19)
+
+**Note:** Version bump only for package studio
+
+## [0.183.1](https://github.com/wundergraph/cosmo/compare/studio@0.183.0...studio@0.183.1) (2026-10-14)
+
+**Note:** Version bump only for package studio
+
+## [0.183.0](https://github.com/wundergraph/cosmo/compare/studio@0.182.2...studio@0.183.0) (2026-10-06)
+
+### Features
+
+* implement ptq rpc and index schemas ([#3138](https://github.com/wundergraph/cosmo/issues/3138)) ([0cfafef](https://github.com/wundergraph/cosmo/commit/0cfafef170f9c8d45a8a66afbb10cb4d72fc5971)) (@wilsonrivera)
+
 ## [0.182.2](https://github.com/wundergraph/cosmo/compare/studio@0.182.1...studio@0.182.2) (2026-10-02)
 
 ### Bug Fixes

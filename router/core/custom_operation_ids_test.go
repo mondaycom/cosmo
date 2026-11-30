@@ -1,6 +1,7 @@
 package core
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -10,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	fastjson "github.com/wundergraph/astjson"
+	"github.com/wundergraph/cosmo/router/internal/operationmanifest"
 	"github.com/wundergraph/cosmo/router/internal/persistedoperation"
 	"github.com/wundergraph/cosmo/router/internal/persistedoperation/apq"
-	"github.com/wundergraph/cosmo/router/internal/persistedoperation/pqlmanifest"
 )
 
 func TestPersistedOperationIDValidation(t *testing.T) {
@@ -36,7 +37,7 @@ func TestPersistedOperationIDValidation(t *testing.T) {
 	const (
 		invalidHash   = "persistedQuery does not have a valid sha256 hash"
 		invalidLength = "persistedQuery id must be 1-250 characters long"
-		invalidChars  = "persistedQuery id may only contain [A-Za-z0-9_-]"
+		invalidChars  = `persistedQuery id must use printable ASCII, without / or \`
 	)
 	tests := []struct {
 		name string
@@ -51,7 +52,16 @@ func TestPersistedOperationIDValidation(t *testing.T) {
 		{name: "maximum length", id: strings.Repeat("z", 250), hashErr: invalidHash},
 		{name: "empty", id: "", hashErr: invalidHash, customIDErr: invalidLength},
 		{name: "path traversal", id: "../operation", hashErr: invalidHash, customIDErr: invalidChars},
-		{name: "space", id: "a b", hashErr: invalidHash, customIDErr: invalidChars},
+		{name: "space", id: " a b ", hashErr: invalidHash},
+		{name: "semver", id: "get_employee-1.2.3", hashErr: invalidHash},
+		{name: "punctuation", id: " !\"#$%&'()*+,-.:;<=>?@[]^_{}|~", hashErr: invalidHash},
+		{name: "encoded separator", id: "%2F", hashErr: invalidHash},
+		{name: "dot", id: ".", hashErr: invalidHash},
+		{name: "double dot", id: "..", hashErr: invalidHash},
+		{name: "backslash", id: "a\\b", hashErr: invalidHash, customIDErr: invalidChars},
+		{name: "DEL", id: "a\u007f", hashErr: invalidHash, customIDErr: invalidChars},
+		{name: "control", id: "a\n", hashErr: invalidHash, customIDErr: invalidChars},
+		{name: "NUL", id: "a\x00", hashErr: invalidHash, customIDErr: invalidChars},
 		{name: "non-ASCII", id: "ä", hashErr: invalidHash, customIDErr: invalidChars},
 		{name: "too long", id: strings.Repeat("z", 251), hashErr: invalidHash, customIDErr: invalidLength},
 	}
@@ -60,7 +70,7 @@ func TestPersistedOperationIDValidation(t *testing.T) {
 		t.Run(mode.name, func(t *testing.T) {
 			t.Parallel()
 
-			processor := NewOperationProcessor(OperationProcessorOptions{
+			processor := newTestOperationProcessor(t, OperationProcessorOptions{
 				Executor:                 &Executor{},
 				PersistedOperationClient: mode.client,
 			})
@@ -72,9 +82,11 @@ func TestPersistedOperationIDValidation(t *testing.T) {
 					require.NoError(t, err)
 					defer kit.Free()
 
+					idJSON, err := json.Marshal(tt.id)
+					require.NoError(t, err)
 					body := fmt.Sprintf(
-						`{"extensions":{"persistedQuery":{"version":1,"sha256Hash":%q}}}`,
-						tt.id,
+						`{"extensions":{"persistedQuery":{"version":1,"sha256Hash":%s}}}`,
+						idJSON,
 					)
 					err = kit.UnmarshalOperationFromBody([]byte(body))
 					wantErr := tt.hashErr
@@ -93,7 +105,7 @@ func TestPersistedOperationIDValidation(t *testing.T) {
 }
 
 type persistedOperationCacheKeyInput struct {
-	manifest      *pqlmanifest.Manifest
+	manifest      *operationmanifest.Manifest
 	id            string
 	clientName    string
 	operationName string
@@ -105,8 +117,8 @@ type persistedOperationCacheKeyInput struct {
 func TestPersistedOperationCacheKey(t *testing.T) {
 	t.Parallel()
 
-	revisionOne := &pqlmanifest.Manifest{Revision: "one"}
-	revisionTwo := &pqlmanifest.Manifest{Revision: "two"}
+	revisionOne := &operationmanifest.Manifest{Revision: "one"}
+	revisionTwo := &operationmanifest.Manifest{Revision: "two"}
 
 	tests := []struct {
 		name  string
@@ -138,8 +150,8 @@ func TestPersistedOperationCacheKey(t *testing.T) {
 		},
 		{
 			name: "manifest revision and ID boundary",
-			a:    persistedOperationCacheKeyInput{manifest: &pqlmanifest.Manifest{Revision: "r1"}, id: "x"},
-			b:    persistedOperationCacheKeyInput{manifest: &pqlmanifest.Manifest{Revision: "r"}, id: "1x"},
+			a:    persistedOperationCacheKeyInput{manifest: &operationmanifest.Manifest{Revision: "r1"}, id: "x"},
+			b:    persistedOperationCacheKeyInput{manifest: &operationmanifest.Manifest{Revision: "r"}, id: "1x"},
 		},
 		// Without a manifest, operations are stored per client.
 		{
@@ -166,7 +178,7 @@ func TestPersistedOperationCacheKey(t *testing.T) {
 		},
 	}
 
-	processor := NewOperationProcessor(OperationProcessorOptions{Executor: &Executor{}})
+	processor := newTestOperationProcessor(t, OperationProcessorOptions{Executor: &Executor{}})
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()

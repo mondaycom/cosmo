@@ -12,6 +12,7 @@ import { addDays } from 'date-fns';
 import { and, arrayOverlaps, asc, count, desc, eq, gt, inArray, like, lt, notInArray, or, SQL } from 'drizzle-orm';
 import { validate as isValidUuid } from 'uuid';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import pLimit from 'p-limit';
 import { FastifyBaseLogger } from 'fastify';
 import { GraphQLSchema, parse } from 'graphql';
 import { CompositionOptions } from '@wundergraph/composition';
@@ -54,7 +55,7 @@ import {
 import { BlobStorage } from '../blobstorage/index.js';
 import { ClickHouseClient } from '../clickhouse/index.js';
 import { CheckSubgraph, Composer } from '../composition/composer.js';
-import { getDiffBetweenGraphs, SchemaDiff } from '../composition/schemaCheck.js';
+import { changesNeedClientSchemaDiff, getDiffBetweenGraphs, SchemaDiff } from '../composition/schemaCheck.js';
 import { RBACEvaluator } from '../services/RBACEvaluator.js';
 import {
   collectOperationUsageStats,
@@ -71,6 +72,7 @@ import {
 } from '../util.js';
 import { OrganizationWebhookService } from '../webhooks/OrganizationWebhookService.js';
 import { traced } from '../tracing.js';
+import { schemaCheckConcurrency } from '../constants.js';
 import type { CompositionService } from '../services/CompositionService.js';
 import { ContractRepository } from './ContractRepository.js';
 import {
@@ -308,60 +310,61 @@ export class SubgraphRepository {
     let subgraphChanged = false;
     let labelChanged = false;
 
-    await this.db.transaction(async (tx) => {
-      const fedGraphRepo = new FederatedGraphRepository(this.logger, tx, this.organizationId);
-
-      // The collection of federated graphs that will be potentially re-composed
+    /**
+     * Phase 1: mirror what `batchWriteAndCollect` does, which is to write the schema version and collect
+     * what it affects in a short transaction so we don't block the database on composition and uploading the
+     * router configs
+     */
+    const { subgraph, affectedFederatedGraphById, affectedFeatureFlags } = await this.db.transaction(async (tx) => {
       const collected = await this.writeSchemaAndCollectAffected(tx, data);
-      const { subgraph, affectedFederatedGraphById, affectedFeatureFlagIds } = collected;
       subgraphChanged = collected.subgraphChanged;
       labelChanged = collected.labelChanged;
 
-      if (!subgraph) {
-        return {
-          compositionErrors,
-          compositionWarnings,
-          updatedFederatedGraphs,
-          deploymentErrors,
-          subgraphChanged: subgraphChanged || labelChanged || data.unsetLabels,
-        };
-      }
-
-      // Resolve the affected feature flag DTOs.
-      const affectedFeatureFlags = await this.resolveFeatureFlags(this.db, data.namespaceId, affectedFeatureFlagIds);
-      if (affectedFederatedGraphById.size === 0 && affectedFeatureFlags.length === 0) {
-        return {
-          compositionErrors,
-          compositionWarnings,
-          updatedFederatedGraphs,
-          deploymentErrors,
-          subgraphChanged: subgraphChanged || labelChanged || data.unsetLabels,
-        };
-      }
-
-      updatedFederatedGraphs.push(...affectedFederatedGraphById.values());
-      const result = await compositionService.recomposeAndDeployAffected({
-        actorId: data.updatedBy,
-        affectedFederatedGraphs: [...affectedFederatedGraphById.values()],
-        affectedFeatureFlags,
-        isFeatureSubgraph: subgraph.isFeatureSubgraph,
-      });
-
-      deploymentErrors.push(...result.deploymentErrors);
-      compositionErrors.push(...result.compositionErrors);
-      compositionWarnings.push(...result.compositionWarnings);
-
-      // Re-fetch the federated graphs to get the updated composedSchemaVersionId
-      const refreshedGraphs = await Promise.all(
-        [...affectedFederatedGraphById.keys()].map((id) => fedGraphRepo.byId(id)),
-      );
-      for (let i = 0; i < updatedFederatedGraphs.length; i++) {
-        const refreshedGraph = refreshedGraphs[i];
-        if (refreshedGraph) {
-          updatedFederatedGraphs[i] = refreshedGraph;
-        }
-      }
+      return {
+        subgraph: collected.subgraph,
+        affectedFederatedGraphById: collected.affectedFederatedGraphById,
+        // Resolve the affected feature flag DTOs.
+        affectedFeatureFlags: collected.subgraph
+          ? await this.resolveFeatureFlags(tx, data.namespaceId, collected.affectedFeatureFlagIds)
+          : [],
+      };
     });
+
+    if (!subgraph || (affectedFederatedGraphById.size === 0 && affectedFeatureFlags.length === 0)) {
+      return {
+        compositionErrors,
+        compositionWarnings,
+        updatedFederatedGraphs,
+        deploymentErrors,
+        subgraphChanged: subgraphChanged || labelChanged || data.unsetLabels,
+      };
+    }
+
+    updatedFederatedGraphs.push(...affectedFederatedGraphById.values());
+
+    // Compose the affected graphs in parallel outside the database transaction to avoid blocking it
+    const result = await compositionService.recomposeAndDeployAffectedBatch({
+      actorId: data.updatedBy,
+      affectedFederatedGraphs: [...affectedFederatedGraphById.values()],
+      affectedFeatureFlags,
+      isFeatureSubgraph: subgraph.isFeatureSubgraph,
+    });
+
+    deploymentErrors.push(...result.deploymentErrors);
+    compositionErrors.push(...result.compositionErrors);
+    compositionWarnings.push(...result.compositionWarnings);
+
+    // Re-fetch the federated graphs to get the updated composedSchemaVersionId
+    const fedGraphRepo = new FederatedGraphRepository(this.logger, this.db, this.organizationId);
+    const refreshedGraphs = await Promise.all(
+      [...affectedFederatedGraphById.keys()].map((id) => fedGraphRepo.byId(id)),
+    );
+    for (let i = 0; i < updatedFederatedGraphs.length; i++) {
+      const refreshedGraph = refreshedGraphs[i];
+      if (refreshedGraph) {
+        updatedFederatedGraphs[i] = refreshedGraph;
+      }
+    }
 
     return {
       compositionErrors,
@@ -1158,7 +1161,13 @@ export class SubgraphRepository {
     published?: boolean;
     includeSubgraphs?: string[];
     rbac?: RBACEvaluator;
+    promiseCache?: Map<string, Promise<SubgraphDTO[]>>;
   }): Promise<SubgraphDTO[]> {
+    const cachedPromise = data.promiseCache?.get(data.federatedGraphTargetId);
+    if (cachedPromise) {
+      return cachedPromise;
+    }
+
     const target = await this.db.query.targets.findFirst({
       where: and(
         eq(schema.targets.id, data.federatedGraphTargetId),
@@ -1188,12 +1197,18 @@ export class SubgraphRepository {
       return [];
     }
 
-    return this.getSubgraphsMatching({
+    const matchingSubgraphs = this.getSubgraphsMatching({
       conditions,
       published: data.published,
       enforceFederatedGraph: true,
       includeSubgraphs: data.includeSubgraphs,
     });
+
+    if (data.promiseCache) {
+      data.promiseCache.set(data.federatedGraphTargetId, matchingSubgraphs);
+    }
+
+    return matchingSubgraphs;
   }
 
   public async getSubgraphsByNames(names: string[], namespaceId: string): Promise<SubgraphDTO[]> {
@@ -1339,6 +1354,8 @@ export class SubgraphRepository {
       .where(and(...conditions))
       .execute();
 
+    const alreadySeenTargetIds = new Set<string>();
+
     // Transform the selected subgraphs into SubgraphDTO objects
     return (
       subgraphs
@@ -1346,8 +1363,17 @@ export class SubgraphRepository {
          * Because a subgraph can be part of multiple federated graphs in the same namespace, we need to filter out
          * duplicates. This have not been an issue so far because the method was called for a specific federated graph
          * or with specific target ids.
+         *
+         * Deduplicated through a Set rather than `findIndex`.
          */
-        .filter((sg, index, self) => self.findIndex((x) => x.targetId === sg.targetId) === index)
+        .filter((sg) => {
+          if (alreadySeenTargetIds.has(sg.targetId)) {
+            return false;
+          }
+
+          alreadySeenTargetIds.add(sg.targetId);
+          return true;
+        })
         .map((sg) => {
           let proto: ProtoSubgraph | undefined;
           if (sg.type === 'grpc_plugin' || sg.type === 'grpc_service') {
@@ -2424,14 +2450,24 @@ export class SubgraphRepository {
 
     // Map federated graph ID to schema check federated graph ID for later use
     const fedGraphIdToCheckFedGraphId = new Map<string, string>();
-    for (const graph of federatedGraphs) {
-      const checkFederatedGraphId = await schemaCheckRepo.createCheckedFederatedGraph(schemaCheckID, graph.id, limit);
-      fedGraphIdToCheckFedGraphId.set(graph.id, checkFederatedGraphId);
-      await schemaCheckRepo.createSchemaCheckSubgraphFederatedGraphs({
-        schemaCheckFederatedGraphId: checkFederatedGraphId,
-        checkSubgraphIds: [schemaCheckSubgraphId],
-      });
-    }
+    const concurrencyLimit = pLimit(schemaCheckConcurrency);
+    await Promise.all(
+      federatedGraphs.map((graph) =>
+        concurrencyLimit(async () => {
+          const checkFederatedGraphId = await schemaCheckRepo.createCheckedFederatedGraph(
+            schemaCheckID,
+            graph.id,
+            limit,
+          );
+
+          fedGraphIdToCheckFedGraphId.set(graph.id, checkFederatedGraphId);
+          await schemaCheckRepo.createSchemaCheckSubgraphFederatedGraphs({
+            schemaCheckFederatedGraphId: checkFederatedGraphId,
+            checkSubgraphIds: [schemaCheckSubgraphId],
+          });
+        }),
+      ),
+    );
 
     let proposalMatchMessage: string | undefined;
     if (namespace.enableProposals && !isTargetCheck) {
@@ -2582,22 +2618,31 @@ export class SubgraphRepository {
       }>
     >();
 
-    for (const graph of federatedGraphs) {
+    // For a brand-new subgraph, only federated graphs whose label matchers match the new subgraph's labels are composed.
+    // The lookup is identical for every graph, so resolve it once up front.
+    let fedGraphIdsMatchingNewSubgraph: Set<string> | undefined;
+    if (!isFeatureSubgraphCheck && !subgraph && federatedGraphs.length > 0) {
+      fedGraphIdsMatchingNewSubgraph = new Set(federatedGraphs.filter((fg) => !fg.contract).map((fg) => fg.id));
+    }
+
+    const buildCompositionPlan = async (graph: FederatedGraphDTO) => {
       if (graph.contract) {
-        continue;
+        return;
       }
 
       if (isFeatureSubgraphCheck && subgraph) {
         const flagsForGraph = flagsByFedGraphId.get(graph.id) ?? [];
         if (flagsForGraph.length === 0) {
-          continue;
+          return;
         }
+
         const plan = await featureFlagRepo.getSubgraphsToComposeForFeatureSubgraphCheck({
           featureSubgraphId: subgraph.id,
           proposedSchemaSDL: newSchemaSDL,
           flags: flagsForGraph,
           federatedGraphTargetId: graph.targetId,
         });
+
         subgraphsToComposeByFedGraphId.set(
           graph.id,
           plan.map((entry) => ({ ...entry, checkSubgraphIds: [schemaCheckSubgraphId] })),
@@ -2608,6 +2653,10 @@ export class SubgraphRepository {
         // the subgraph being checked, and append a synthetic DTO for a brand-new subgraph that does
         // not exist yet. Any subgraph that still has no schema (unpublished and not the one being
         // checked) is dropped below before composing.
+        if (fedGraphIdsMatchingNewSubgraph && !fedGraphIdsMatchingNewSubgraph.has(graph.id)) {
+          return;
+        }
+
         const baseSubgraphsForGraph = await subgraphRepo.listByFederatedGraph({
           federatedGraphTargetId: graph.targetId,
         });
@@ -2617,15 +2666,7 @@ export class SubgraphRepository {
           : [...baseSubgraphsForGraph];
 
         if (!subgraph) {
-          // For a brand-new subgraph: check label match, then append a synthetic DTO.
-          const fedGraphsMatching = await fedGraphRepo.bySubgraphLabels({
-            labels: labels || [],
-            namespaceId: graph.namespaceId,
-            excludeContracts: true,
-          });
-          if (!fedGraphsMatching.some((fg) => fg.id === graph.id)) {
-            continue;
-          }
+          // For a brand-new subgraph (label match already verified above): append a synthetic DTO.
           baseSubgraphsWithProposedSDL.push({
             id: '',
             name: subgraphName,
@@ -2668,7 +2709,9 @@ export class SubgraphRepository {
           plan.map((entry) => ({ ...entry, checkSubgraphIds: [schemaCheckSubgraphId] })),
         );
       }
-    }
+    };
+
+    await Promise.all(federatedGraphs.map((graph) => concurrencyLimit(() => buildCompositionPlan(graph))));
 
     const { composedGraphs } = await composer.composeWithProposedSchemas({
       compositionOptions,
@@ -2695,20 +2738,8 @@ export class SubgraphRepository {
     );
 
     // Detect breaking changes in federated graph schemas by comparing old vs new client schemas
-    // Only perform this diff if the subgraph schema changes involve field or type additions, modifications, or deletions
-    // on interfaces and objects, as these are the only changes that can affect the composed federated schema
-    const fieldChangeTypes = new Set([
-      'FIELD_ADDED',
-      'FIELD_REMOVED',
-      'FIELD_TYPE_CHANGED',
-      'TYPE_ADDED',
-      'TYPE_REMOVED',
-    ]);
-    const allSubgraphChanges = [...schemaChanges.breakingChanges, ...schemaChanges.nonBreakingChanges];
-    // For new subgraphs (no existing schema), always perform federated diff since any field could affect composed schema
     const isNewSubgraph = !subgraph?.schemaSDL;
-    const hasFieldChanges =
-      isNewSubgraph || allSubgraphChanges.some((change) => fieldChangeTypes.has(change.changeType));
+    const needsClientSchemaDiff = isNewSubgraph || changesNeedClientSchemaDiff(schemaChanges);
 
     // Collect subgraph-level breaking changes (path + message) to avoid duplicating in federated graph changes
     const subgraphBreakingChangeKeys = new Set<string>();
@@ -2719,10 +2750,20 @@ export class SubgraphRepository {
 
     const composedSchemaBreakingChanges: Array<SchemaDiff & { federatedGraphName: string; featureFlag: string }> = [];
 
-    for (const composedGraph of composedGraphs) {
+    // Inspects a single composition (federated graph diff + client traffic). Every composition is independent,
+    // so they run concurrently and the results are merged afterward in the original composition order.
+    const inspectComposedGraph = async (composedGraph: (typeof composedGraphs)[number]) => {
       const featureFlagName = composedGraph.featureFlagName ?? '';
+      const result = {
+        compositionErrors: [] as PlainMessage<CompositionError>[],
+        compositionWarnings: [] as PlainMessage<CompositionWarning>[],
+        composedSchemaBreakingChanges: [] as typeof composedSchemaBreakingChanges,
+        inspectedOperations: [] as InspectorOperationResult[],
+        hasClientTraffic: false,
+      };
+
       for (const error of composedGraph.errors) {
-        compositionErrors.push({
+        result.compositionErrors.push({
           message: error.message,
           federatedGraphName: composedGraph.name,
           namespace: composedGraph.namespace,
@@ -2731,7 +2772,7 @@ export class SubgraphRepository {
       }
 
       for (const warning of composedGraph.warnings) {
-        compositionWarnings.push({
+        result.compositionWarnings.push({
           message: warning.message,
           federatedGraphName: composedGraph.name,
           namespace: composedGraph.namespace,
@@ -2743,7 +2784,7 @@ export class SubgraphRepository {
       let fedGraphInspectorChanges: InspectorSchemaChange[] = [];
       let storedFedGraphBreakingChanges: SchemaCheckChangeAction[] = [];
 
-      if (hasFieldChanges && composedGraph.errors.length === 0 && composedGraph.federatedClientSchema) {
+      if (needsClientSchemaDiff && composedGraph.errors.length === 0 && composedGraph.federatedClientSchema) {
         // Get the old client schema for this federated graph / flag composition.
         // For the base composition, diff against the latest valid federated schema version.
         // For a flag composition, diff against the latest valid flag-composed schema version (or skip if none).
@@ -2801,7 +2842,7 @@ export class SubgraphRepository {
 
               // Add each breaking change with the federated graph name
               for (const change of uniqueFedGraphBreakingChanges) {
-                composedSchemaBreakingChanges.push({
+                result.composedSchemaBreakingChanges.push({
                   ...change,
                   federatedGraphName: composedGraph.name,
                   featureFlag: featureFlagName,
@@ -2813,14 +2854,14 @@ export class SubgraphRepository {
       }
 
       /*
-          We don't collect operation usage when
-          1. we have composition errors
-          2. when we don't have any inspectable changes.
-          3. When user wants to skip the traffic check altogether
-          That means any breaking change is really breaking
-          */
+        We don't collect operation usage when
+        1. we have composition errors
+        2. when we don't have any inspectable changes.
+        3. When user wants to skip the traffic check altogether
+        That means any breaking change is really breaking
+      */
       if (composedGraph.errors.length > 0 || skipTrafficCheck || !subgraph) {
-        continue;
+        return result;
       }
 
       // Inspect subgraph-level changes with subgraphId filter
@@ -2839,14 +2880,14 @@ export class SubgraphRepository {
             namespaceId: namespace.id,
           });
 
-          hasClientTraffic = hasClientTraffic || subgraphOverrideCheck.hasUnsafeClientTraffic;
+          result.hasClientTraffic = result.hasClientTraffic || subgraphOverrideCheck.hasUnsafeClientTraffic;
 
           // Store operation usage for subgraph changes
           await schemaCheckRepo.createOperationUsage(subgraphOverrideCheck.result, composedGraph.id);
 
           // Collect inspected operations
           for (const resultElement of subgraphOverrideCheck.result.values()) {
-            inspectedOperations.push(...resultElement);
+            result.inspectedOperations.push(...resultElement);
           }
         }
       }
@@ -2867,48 +2908,59 @@ export class SubgraphRepository {
             namespaceId: namespace.id,
           });
 
-          hasClientTraffic = hasClientTraffic || fedGraphOverrideCheck.hasUnsafeClientTraffic;
+          result.hasClientTraffic = result.hasClientTraffic || fedGraphOverrideCheck.hasUnsafeClientTraffic;
 
           // Store operation usage for federated graph changes
           await schemaCheckRepo.createOperationUsage(fedGraphOverrideCheck.result, composedGraph.id);
 
           // Collect inspected operations
           for (const resultElement of fedGraphOverrideCheck.result.values()) {
-            inspectedOperations.push(...resultElement);
+            result.inspectedOperations.push(...resultElement);
           }
         }
       }
-    }
 
-    const lintIssues: SchemaLintIssues = await schemaLintRepo.performSchemaLintCheck({
-      schemaCheckID,
-      newSchemaSDL,
-      namespaceId: namespace.id,
-      isLintingEnabled: namespace.enableLinting,
-      schemaCheckSubgraphId,
-    });
-
-    let graphPruningIssues: SchemaGraphPruningIssues = {
-      warnings: [],
-      errors: [],
+      return result;
     };
 
-    if (subgraph) {
-      graphPruningIssues = await schemaGraphPruningRepo.performSchemaGraphPruningCheck({
-        newGraphQLSchema,
-        schemaCheckID,
-        subgraph,
-        namespaceID: namespace.id,
-        organizationID: this.organizationId,
-        isGraphPruningEnabled: namespace.enableGraphPruning,
-        schemaChanges,
-        chClient,
-        fedGraphRepo,
-        subgraphRepo,
-        rangeInDays: limit,
-        schemaCheckSubgraphId,
-      });
+    const inspectionResults = await Promise.all(
+      composedGraphs.map((composedGraph) => concurrencyLimit(() => inspectComposedGraph(composedGraph))),
+    );
+
+    for (const result of inspectionResults) {
+      compositionErrors.push(...result.compositionErrors);
+      compositionWarnings.push(...result.compositionWarnings);
+      composedSchemaBreakingChanges.push(...result.composedSchemaBreakingChanges);
+      inspectedOperations.push(...result.inspectedOperations);
+      hasClientTraffic = hasClientTraffic || result.hasClientTraffic;
     }
+
+    // Linting and graph pruning are independent of each other, we are good to run them concurrently
+    const [lintIssues, graphPruningIssues]: [SchemaLintIssues, SchemaGraphPruningIssues] = await Promise.all([
+      schemaLintRepo.performSchemaLintCheck({
+        schemaCheckID,
+        newSchemaSDL,
+        namespaceId: namespace.id,
+        isLintingEnabled: namespace.enableLinting,
+        schemaCheckSubgraphId,
+      }),
+      subgraph
+        ? schemaGraphPruningRepo.performSchemaGraphPruningCheck({
+            newGraphQLSchema,
+            schemaCheckID,
+            subgraph,
+            namespaceID: namespace.id,
+            organizationID: this.organizationId,
+            isGraphPruningEnabled: namespace.enableGraphPruning,
+            schemaChanges,
+            chClient,
+            fedGraphRepo,
+            subgraphRepo,
+            rangeInDays: limit,
+            schemaCheckSubgraphId,
+          })
+        : { warnings: [], errors: [] },
+    ]);
 
     // Execute the subgraph check extension webhook
     const sceResult = await webhookService.sendSubgraphCheckExtension({

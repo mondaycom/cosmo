@@ -50,6 +50,7 @@ export type FeatureIds =
   | 'persisted-operations'
   // Boolean features
   | 'ai'
+  | 'audit-log-streaming'
   | 'cache-warmer'
   | 'composition-ignore-external-keys' // COMPOSITION_IGNORE_EXTERNAL_KEYS_FEATURE_ID
   | 'field-pruning-grace-period'
@@ -63,7 +64,8 @@ export type FeatureIds =
   | 'sso'
   | 'subgraph-check-extensions'
   | 'support'
-  | 'split-config-loading';
+  | 'split-config-loading'
+  | 'prompt-to-query';
 
 export type Features = {
   [key in FeatureIds]: Feature;
@@ -141,6 +143,8 @@ export interface FederatedGraphChangelogDTO {
     createdAt: string;
   }[];
   compositionId: string;
+  featureFlagId: string;
+  featureFlagName: string;
 }
 
 export interface ProtoSubgraph {
@@ -309,6 +313,7 @@ export interface OrganizationDTO {
   billing?: {
     plan: string;
     email?: string;
+    isBillDue?: boolean;
   };
   subscription?: {
     status: string;
@@ -345,6 +350,12 @@ export interface OrganizationGroupDTO {
     namespaces: string[];
     resources: string[];
   }[];
+}
+
+export interface OrganizationAcceptedFeatureTermDTO {
+  featureId: FeatureIds;
+  lastAcceptedBy?: string;
+  lastAcceptedAt?: Date;
 }
 
 export interface OrganizationMemberDTO {
@@ -662,6 +673,7 @@ export interface GraphCompositionDTO {
   deploymentError?: string;
   routerCompatibilityVersion: string;
   isFeatureFlagComposition: boolean;
+  featureFlagId?: string;
   featureFlagName?: string;
 }
 
@@ -705,6 +717,13 @@ export interface FederatedGraphRequestRateResult {
 export interface DateRange<T extends string | number = string> {
   start: T;
   end: T;
+}
+
+export interface GraphFieldUsage {
+  typeName: string;
+  fieldName: string;
+  requestCount: bigint;
+  subgraphs: { subgraphId: string; requestCount: bigint }[];
 }
 
 export type TimeFilters = {

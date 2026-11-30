@@ -14,6 +14,7 @@ import {
   unique,
   index,
   json,
+  jsonb,
   real,
 } from 'drizzle-orm/pg-core';
 import { AxiosHeaderValue } from 'axios';
@@ -22,6 +23,7 @@ import type {
   CompositionWarning,
   DeploymentError,
 } from '@wundergraph/cosmo-connect/dist/platform/v1/platform_pb';
+import type { AuditLogStreamDestination } from '../core/audit-log-stream/destination.js';
 import type { PlainMessage } from '../types/index.js';
 import { FeatureIds } from '../types/index.js';
 import { AuditableType, AuditActorType, AuditLogAction, AuditLogFullAction } from './models.js';
@@ -1255,7 +1257,8 @@ export const apiKeys = pgTable(
         onDelete: 'cascade',
       }),
     name: text('name').notNull(),
-    key: text('key').unique().notNull(),
+    key: text('key').unique(),
+    keyHash: text('key_hash').unique(),
     groupId: uuid('group_id').references(() => organizationGroups.id, {
       onDelete: 'set null',
     }),
@@ -1368,6 +1371,7 @@ export const organizationBilling = pgTable(
       }),
     plan: text('plan'),
     stripeCustomerId: text('stripe_customer_id'),
+    isBillDue: boolean('is_bill_due').notNull().default(false),
   },
   (t) => {
     return {
@@ -1495,6 +1499,7 @@ export const organizationRoleEnum = pgEnum('organization_role', [
   'subgraph-publisher',
   'subgraph-checker',
   'subgraph-viewer',
+  'subgraph-check-approver',
 ] as const);
 
 export const organizationGroups = pgTable('organization_groups', {
@@ -1658,6 +1663,27 @@ export const organizationFeatures = pgTable(
     return {
       nameIndex: uniqueIndex('organization_feature_idx').on(t.organizationId, t.feature),
       organizationIdIndex: index('orgf_organization_id_idx').on(t.organizationId),
+    };
+  },
+);
+
+export const organizationFeatureTermsAcceptance = pgTable(
+  'organization_feature_terms_acceptance',
+  {
+    id: uuid('id').notNull().primaryKey().defaultRandom(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id, {
+        onDelete: 'cascade',
+      }),
+    feature: text('feature').notNull(),
+    lastAcceptedBy: uuid('last_accepted_by_id').references(() => users.id, { onDelete: 'set null' }),
+    lastAcceptedAt: timestamp('last_accepted_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => {
+    return {
+      nameIndex: uniqueIndex('organization_fta_idx').on(t.organizationId, t.feature),
+      organizationIdIndex: index('org_fta_organization_id_idx').on(t.organizationId),
     };
   },
 );
@@ -2138,11 +2164,41 @@ export const auditLogs = pgTable(
   },
   (t) => {
     return {
-      organizationIdIndex: index('auditlogs_organization_idx').on(t.organizationId),
+      // Serves the Audit Log page, which filters by organization and date and sorts by date, from the index alone.
+      // Also covers lookups by organization only, so it replaces the single-column index.
+      organizationCreatedAtIdIndex: index('auditlogs_org_created_at_id_idx').on(t.organizationId, t.createdAt, t.id),
       createdAtIndex: index('auditlogs_created_at_idx').on(t.createdAt),
     };
   },
 );
+
+export const auditLogStreamKindEnum = pgEnum('audit_log_stream_kind', [
+  'splunk_hec',
+] as const satisfies readonly AuditLogStreamDestination['kind'][]);
+
+/**
+ * Where an organization's audit logs are streamed. One per organization.
+ */
+export const auditLogStreamConfigs = pgTable('audit_log_stream_configs', {
+  organizationId: uuid('organization_id')
+    .notNull()
+    .primaryKey()
+    .references(() => organizations.id, {
+      onDelete: 'cascade',
+    }),
+  kind: auditLogStreamKindEnum('kind').notNull(),
+  settings: jsonb('settings').$type<AuditLogStreamDestination['settings']>().notNull(),
+  secret: text('secret').notNull(),
+  enabled: boolean('enabled').notNull().default(true),
+  // The (created_at, id) of the last audit log delivered. Delivery resumes after this point.
+  cursorCreatedAt: timestamp('cursor_created_at', { withTimezone: true }).notNull().defaultNow(),
+  cursorId: uuid('cursor_id'),
+  lastSuccessAt: timestamp('last_success_at', { withTimezone: true }),
+  lastError: text('last_error'),
+  lastErrorAt: timestamp('last_error_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }),
+});
 
 export const graphCompositions = pgTable(
   'graph_compositions', // graphcomp
@@ -2583,6 +2639,87 @@ export const playgroundDefaultHeaders = pgTable(
       uniquePersonalLevel: uniqueIndex('pdh_unique_personal_level')
         .on(t.federatedGraphId, t.userId)
         .where(sql`${t.userId} IS NOT NULL`),
+    };
+  },
+);
+
+export const graphCollections = pgTable(
+  'graph_collections', // gc
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id, {
+        onDelete: 'cascade',
+      }),
+    federatedGraphId: uuid('federated_graph_id')
+      .notNull()
+      .references(() => federatedGraphs.id, {
+        onDelete: 'cascade',
+      }),
+    name: text('name').notNull(),
+    // NULL = team-scoped (visible to everyone with access to the graph).
+    // Set  = private to that user. Scope is derived from this column rather
+    // than stored separately, so the two can never disagree.
+    //
+    // Cascades on purpose: a deleted user's private collections go with them,
+    // while team collections (NULL here) are unaffected.
+    privateToUserId: uuid('private_to_user_id').references(() => users.id, {
+      onDelete: 'cascade',
+    }),
+    // Attribution only. Never affects visibility, and survives promotion to
+    // team scope so the UI can still say who published a collection.
+    createdById: uuid('created_by_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }),
+  },
+  (t) => {
+    return {
+      federatedGraphIdIndex: index('gc_federated_graph_id_idx').on(t.federatedGraphId),
+      // Serves the list query, which filters by graph and then by
+      // "mine or team-scoped".
+      federatedGraphPrivateToIndex: index('gc_federated_graph_private_to_idx').on(
+        t.federatedGraphId,
+        t.privateToUserId,
+      ),
+      // Team-scoped names are unique per graph, ignoring case. Private
+      // collections are excluded, so users can name their own freely.
+      uniqueTeamName: uniqueIndex('gc_unique_team_name')
+        .on(t.federatedGraphId, sql`lower(${t.name})`)
+        .where(sql`${t.privateToUserId} IS NULL`),
+    };
+  },
+);
+
+export const graphCollectionOperations = pgTable(
+  'graph_collection_operations', // gco
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    collectionId: uuid('collection_id')
+      .notNull()
+      .references(() => graphCollections.id, {
+        onDelete: 'cascade',
+      }),
+    name: text('name').notNull(),
+    query: text('query').notNull(),
+    variables: text('variables'),
+    // Server-computed on every write, and used as the save precondition that
+    // detects concurrent edits. Never accepted from a client.
+    contentHash: text('content_hash').notNull(),
+    createdById: uuid('created_by_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    updatedById: uuid('updated_by_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }),
+  },
+  (t) => {
+    return {
+      collectionIdIndex: index('gco_collection_id_idx').on(t.collectionId),
     };
   },
 );

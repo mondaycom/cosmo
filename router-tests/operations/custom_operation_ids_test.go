@@ -31,7 +31,7 @@ func TestCustomOperationIDs(t *testing.T) {
 		"mobile": mobileQuery,
 	}
 	// Lowercase 64-hex IDs must be the SHA256 of their body; uppercase ones are custom IDs.
-	ids := []string{"get_employee_v1", strings.Repeat("A", 64)}
+	ids := []string{"get_employee_v1", strings.Repeat("A", 64), "get_employee-1.2.3", " employee %#?+& ", "%2F", ".", ".."}
 	cdn := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, path, _ := strings.Cut(r.URL.Path, "/operations/")
 		client, id, _ := strings.Cut(path, "/")
@@ -57,7 +57,7 @@ func TestCustomOperationIDs(t *testing.T) {
 				Query:      body,
 				Variables:  json.RawMessage(variables),
 				Header:     http.Header{"Graphql-Client-Name": {client}},
-				Extensions: []byte(fmt.Sprintf(`{"persistedQuery":{"version":1,"sha256Hash":%q}}`, id)),
+				Extensions: fmt.Appendf(nil, `{"persistedQuery":{"version":1,"sha256Hash":%q}}`, id),
 			})
 			if !assert.NoError(t, err) {
 				return &testenv.TestResponse{Response: &http.Response{}}
@@ -119,7 +119,7 @@ func TestLogUnknownSHA256OperationIDs(t *testing.T) {
 			res, err := xEnv.MakeGraphQLRequest(testenv.GraphQLRequest{
 				Query:      query,
 				Header:     http.Header{"Graphql-Client-Name": {"my-client"}},
-				Extensions: []byte(fmt.Sprintf(`{"persistedQuery":{"version":1,"sha256Hash":%q}}`, id)),
+				Extensions: fmt.Appendf(nil, `{"persistedQuery":{"version":1,"sha256Hash":%q}}`, id),
 			})
 			require.NoError(t, err)
 			return res
@@ -140,7 +140,7 @@ func TestLogUnknownSHA256OperationIDs(t *testing.T) {
 		require.NoError(t, testenv.WSWriteJSON(t, conn, testenv.WebSocketMessage{
 			ID:      "1",
 			Type:    "subscribe",
-			Payload: []byte(fmt.Sprintf(`{"query":%q,"extensions":{"persistedQuery":{"version":1,"sha256Hash":%q}}}`, query, hash)),
+			Payload: fmt.Appendf(nil, `{"query":%q,"extensions":{"persistedQuery":{"version":1,"sha256Hash":%q}}}`, query, hash),
 		}))
 		var msg testenv.WebSocketMessage
 		require.NoError(t, testenv.WSReadJSON(t, conn, &msg))
@@ -171,7 +171,7 @@ func TestCustomOperationIDManifestWarmup(t *testing.T) {
 func TestCustomOperationIDManifestReload(t *testing.T) {
 	t.Parallel()
 
-	const operationID = "employee_v1"
+	const operationID = " employee-1.2.3 %2F?# "
 	var manifest atomic.Value
 	setManifest := func(revision, query string) {
 		operations := map[string]string{}
@@ -206,7 +206,7 @@ func TestCustomOperationIDManifestReload(t *testing.T) {
 		},
 	}, func(t *testing.T, e *testenv.Environment) {
 		request := testenv.GraphQLRequest{
-			Extensions: []byte(fmt.Sprintf(`{"persistedQuery":{"version":1,"sha256Hash":%q}}`, operationID)),
+			Extensions: fmt.Appendf(nil, `{"persistedQuery":{"version":1,"sha256Hash":%q}}`, operationID),
 		}
 		waitForCachedBody := func(expected string) {
 			t.Helper()
@@ -230,5 +230,71 @@ func TestCustomOperationIDManifestReload(t *testing.T) {
 			res, err := e.MakeGraphQLRequest(request)
 			return err == nil && res.Body == notFound
 		}, 5*time.Second, 10*time.Millisecond)
+	})
+}
+
+// A manifest operation whose ID is a SHA256 hash, but of a different text than its
+// body, as when a tool reorders fragments after hashing. These are rejected unless
+// backwards_compatibility.persisted_operations.allow_mismatched_sha256_ids is enabled.
+func TestMismatchedSHA256OperationIDs(t *testing.T) {
+	t.Parallel()
+
+	const body = `query {
+  employees {
+    id
+  }
+}`
+	id := strings.Repeat("a", 64)
+	const employees = `{"data":{"employees":[{"id":1},{"id":2},{"id":3},{"id":4},{"id":5},{"id":7},{"id":8},{"id":10},{"id":11},{"id":12}]}}`
+
+	// request starts a router with id in its manifest and requests it.
+	request := func(t *testing.T, allowMismatched, warmup bool) *testenv.TestResponse {
+		t.Helper()
+		cdn := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assert.True(t, strings.HasSuffix(r.URL.Path, "/operations/manifest.json"))
+			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
+				"version": 1, "revision": "one", "operations": map[string]string{id: body},
+			}))
+		}))
+		t.Cleanup(cdn.Close)
+		var res *testenv.TestResponse
+		testenv.Run(t, &testenv.Config{
+			CdnSever:      cdn,
+			NoRetryClient: true,
+			RouterOptions: []core.Option{
+				core.WithPersistedOperationsConfig(config.PersistedOperationsConfig{Manifest: config.PQLManifestConfig{
+					Enabled: true, Warmup: config.PQLManifestWarmupConfig{Enabled: warmup, Workers: 1, Timeout: 5 * time.Second},
+				}}),
+				core.WithBackwardsCompatibility(config.BackwardsCompatibilityConfiguration{
+					PersistedOperations: config.PersistedOperationsBackwardsCompatibility{AllowMismatchedSHA256IDs: allowMismatched},
+				}),
+			},
+		}, func(t *testing.T, e *testenv.Environment) {
+			var err error
+			res, err = e.MakeGraphQLRequest(testenv.GraphQLRequest{
+				Extensions: fmt.Appendf(nil, `{"persistedQuery":{"version":1,"sha256Hash":%q}}`, id),
+			})
+			require.NoError(t, err)
+		})
+		return res
+	}
+
+	t.Run("rejected by default", func(t *testing.T) {
+		t.Parallel()
+		assert.Equal(t, http.StatusInternalServerError, request(t, false, true).Response.StatusCode)
+	})
+
+	t.Run("served and warmed when allowed", func(t *testing.T) {
+		t.Parallel()
+		res := request(t, true, true)
+		assert.Equal(t, employees, res.Body)
+		assert.Equal(t, "HIT", res.Response.Header.Get(core.PersistedOperationCacheHeader))
+	})
+
+	t.Run("served without warmup when allowed", func(t *testing.T) {
+		t.Parallel()
+		res := request(t, true, false)
+		assert.Equal(t, employees, res.Body)
+		assert.Equal(t, "MISS", res.Response.Header.Get(core.PersistedOperationCacheHeader))
 	})
 }

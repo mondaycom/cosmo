@@ -24,6 +24,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { FastifyBaseLogger } from 'fastify';
 import { generateKeyPair, importPKCS8, SignJWT } from 'jose';
 import { uid } from 'uid/secure';
+import pLimit from 'p-limit';
 import * as schema from '../../db/schema.js';
 import {
   federatedGraphs,
@@ -388,7 +389,10 @@ export class FederatedGraphRepository {
 
     if (namespaces.length > 0 && resources.length > 0) {
       conditions.push(
-        or(inArray(schema.targets.id, [...new Set(namespaces)]), inArray(schema.targets.id, [...new Set(resources)])),
+        or(
+          inArray(schema.targets.namespaceId, [...new Set(namespaces)]),
+          inArray(schema.targets.id, [...new Set(resources)]),
+        ),
       );
     } else if (namespaces.length > 0) {
       conditions.push(inArray(schema.targets.namespaceId, [...new Set(namespaces)]));
@@ -556,6 +560,40 @@ export class FederatedGraphRepository {
       eq(schema.targets.organizationId, this.organizationId),
       eq(schema.targets.type, 'federated'),
     ]);
+  }
+
+  public async rbacTargetById(federatedGraphId: string): Promise<
+    | {
+        targetId: string;
+        namespaceId: string;
+        creatorUserId?: string;
+        name: string;
+        namespaceName: string;
+      }
+    | undefined
+  > {
+    const [row] = await this.db
+      .select({
+        targetId: targets.id,
+        namespaceId: targets.namespaceId,
+        createdBy: targets.createdBy,
+        name: targets.name,
+        namespaceName: schema.namespaces.name,
+      })
+      .from(schema.federatedGraphs)
+      .innerJoin(targets, eq(targets.id, schema.federatedGraphs.targetId))
+      .innerJoin(schema.namespaces, eq(schema.namespaces.id, targets.namespaceId))
+      .where(and(eq(schema.federatedGraphs.id, federatedGraphId), eq(targets.organizationId, this.organizationId)));
+
+    return row
+      ? {
+          targetId: row.targetId,
+          namespaceId: row.namespaceId,
+          creatorUserId: row.createdBy ?? undefined,
+          name: row.name,
+          namespaceName: row.namespaceName,
+        }
+      : undefined;
   }
 
   public async byId(id: string): Promise<FederatedGraphDTO | undefined> {
@@ -923,18 +961,30 @@ export class FederatedGraphRepository {
     return { sdl: version[0].schemaSDL, clientSchema: version[0].clientSchema };
   }
 
-  public createFederatedGraphChangelog(data: { schemaVersionID: string; changes: SchemaDiff[] }) {
-    return this.db
-      .insert(schemaVersionChangeAction)
-      .values(
-        data.changes.map((change) => ({
-          schemaVersionId: data.schemaVersionID,
-          changeType: change.changeType,
-          changeMessage: change.message,
-          path: change.path,
-        })),
-      )
-      .execute();
+  public async createFederatedGraphChangelog(data: { schemaVersionID: string; changes: SchemaDiff[] }) {
+    const CHANGELOG_INSERT_CHUNK_SIZE = 500;
+
+    const limit = pLimit(CHANGELOG_INSERT_CHUNK_SIZE);
+
+    // Do it in chunks to avoid exceeding Postgres statement parameter limit
+    for (let i = 0; i < data.changes.length; i += CHANGELOG_INSERT_CHUNK_SIZE) {
+      const chunk = data.changes.slice(i, i + CHANGELOG_INSERT_CHUNK_SIZE);
+      await Promise.all(
+        chunk.map((change) =>
+          limit(() =>
+            this.db
+              .insert(schemaVersionChangeAction)
+              .values({
+                schemaVersionId: data.schemaVersionID,
+                changeType: change.changeType,
+                changeMessage: change.message,
+                path: change.path,
+              })
+              .execute(),
+          ),
+        ),
+      );
+    }
   }
 
   public fetchFederatedGraphChangelog(
@@ -944,6 +994,7 @@ export class FederatedGraphRepository {
       offset: number;
     },
     dateRange: DateRange,
+    featureFlag?: { id: string; name: string },
   ): Promise<{ federatedGraphChangelog: FederatedGraphChangelogDTO[]; hasNextPage: boolean } | undefined> {
     return this.db.transaction<
       { federatedGraphChangelog: FederatedGraphChangelogDTO[]; hasNextPage: boolean } | undefined
@@ -953,6 +1004,17 @@ export class FederatedGraphRepository {
       const { offset, limit } = pagination;
       const { start, end } = dateRange;
 
+      const conditions = and(
+        eq(schemaVersion.targetId, targetId),
+        gt(schemaVersion.createdAt, new Date(start)),
+        lt(schemaVersion.createdAt, new Date(end)),
+        // Feature flag schema versions are the only ones linked to a feature flag; the link is kept even if the
+        // feature flag has been deleted, so those versions are still excluded from the base graph changelog
+        featureFlag
+          ? eq(federatedGraphsToFeatureFlagSchemaVersions.featureFlagId, featureFlag.id)
+          : isNull(federatedGraphsToFeatureFlagSchemaVersions.composedSchemaVersionId),
+      );
+
       // Get all schema version ids which have changelogs
       const schemaVersionIds = (
         await tx
@@ -960,14 +1022,12 @@ export class FederatedGraphRepository {
             id: schemaVersion.id,
           })
           .from(schemaVersion)
-          .where(
-            and(
-              eq(schemaVersion.targetId, targetId),
-              gt(schemaVersion.createdAt, new Date(start)),
-              lt(schemaVersion.createdAt, new Date(end)),
-            ),
-          )
+          .where(conditions)
           .innerJoin(schemaVersionChangeAction, eq(schemaVersionChangeAction.schemaVersionId, schemaVersion.id))
+          .leftJoin(
+            federatedGraphsToFeatureFlagSchemaVersions,
+            eq(federatedGraphsToFeatureFlagSchemaVersions.composedSchemaVersionId, schemaVersion.id),
+          )
           .orderBy(desc(schemaVersion.createdAt))
           .groupBy(schemaVersion.id)
           .offset(offset)
@@ -1001,13 +1061,11 @@ export class FederatedGraphRepository {
         .select({ id: schemaVersion.id })
         .from(schemaVersion)
         .innerJoin(schemaVersionChangeAction, eq(schemaVersionChangeAction.schemaVersionId, schemaVersion.id))
-        .where(
-          and(
-            eq(schemaVersion.targetId, targetId),
-            gt(schemaVersion.createdAt, new Date(start)),
-            lt(schemaVersion.createdAt, new Date(end)),
-          ),
+        .leftJoin(
+          federatedGraphsToFeatureFlagSchemaVersions,
+          eq(federatedGraphsToFeatureFlagSchemaVersions.composedSchemaVersionId, schemaVersion.id),
         )
+        .where(conditions)
         .orderBy(desc(schemaVersion.createdAt))
         .groupBy(schemaVersion.id)
         .offset(offset + schemaVersions.length)
@@ -1025,6 +1083,8 @@ export class FederatedGraphRepository {
             createdAt: c.createdAt.toString(),
           })),
           compositionId: sv.composition?.id ?? '',
+          featureFlagId: featureFlag?.id ?? '',
+          featureFlagName: featureFlag?.name ?? '',
         });
       }
 
@@ -1076,6 +1136,8 @@ export class FederatedGraphRepository {
         createdAt: c.createdAt.toString(),
       })),
       compositionId: composition.id,
+      featureFlagId: '',
+      featureFlagName: '',
     };
   }
 

@@ -101,14 +101,18 @@ Additionally, check the [Using Persisted Operation with Federated GraphQL](/tuto
 
 ### Operation IDs
 
-With APQ disabled, `extensions.persistedQuery.sha256Hash` accepts published IDs containing 1–250 ASCII letters, digits, underscores, or hyphens. IDs are case-sensitive. For custom IDs, the router executes the published operation, even when a query body is also supplied. Unknown IDs return `PersistedQueryNotFound`.
+With APQ disabled, `extensions.persistedQuery.sha256Hash` accepts published IDs containing 1–250 printable ASCII characters (space through tilde), excluding forward slash and backslash. IDs are case-sensitive and are not trimmed or normalized. Control characters, DEL, and non-ASCII characters are rejected. For custom IDs, the router executes the published operation, even when a query body is also supplied. Unknown IDs return `PersistedQueryNotFound`.
+
+The control plane applies the same ID rules and rejects a publish request containing an invalid ID before registering any operations in that request. The CLI sends operations in batches of up to 100; earlier successful batches are not rolled back if a later batch fails.
+
+Apollo JSON manifests preserve each operation's `id`. Relay JSON query maps preserve their supplied IDs. Plain `.graphql` and `.gql` files use the SHA256 hash of their contents as the ID.
+
+Filesystem storage uses `<id>.json` filenames. The 250-character limit leaves room for the `.json` suffix within a 255-byte filename component. Some accepted IDs are incompatible with Windows filesystem storage, including reserved device names and characters such as `:`, `*`, and `?`.
 
 An ID that looks like a SHA256 hash (64 lowercase hexadecimal characters) must be the SHA256 hash of its operation body. For a different ID of that length, use uppercase letters or other characters. A query sent with a SHA256 ID must hash to that ID, as with APQ.
 
 <Warning>
-The router rejects a manifest that contains an operation breaking this rule, and the error lists the offending IDs. The router fails to start with such a manifest. If a manifest update breaks the rule, the router logs the error and keeps using the previous revision.
-
-Without a manifest, a request for an operation that breaks this rule fails with an error, and the router doesn't cache the operation.
+A request for an operation that breaks this rule fails with an error. The router doesn't cache the operation, and manifest warmup skips it with a warning.
 </Warning>
 
 With APQ enabled, IDs must be SHA256 hashes and must match the query body when both are supplied.
@@ -189,6 +193,25 @@ persisted_operations:
 ## Using a custom storage provider
 
 You can load persisted operations from your own S3-compatible storage instead of the Cosmo CDN. First, [define a storage provider](/router/storage-providers), then reference it in your persisted operations configuration.
+
+The PQL manifest can also be loaded from a local directory with a `file_system` provider. The router reads `<path>/<object_prefix>/<file_name>` and polls the file for new revisions.
+
+```yaml
+storage_providers:
+  file_system:
+    - id: local
+      path: ./persisted-operations
+
+persisted_operations:
+  storage:
+    provider_id: local
+    object_prefix: operations
+  manifest:
+    enabled: true
+    file_name: manifest.json
+```
+
+Change the `revision` field when you update the file. The router ignores a file with the same revision.
 
 ## Disallowing non-persisted Operations
 

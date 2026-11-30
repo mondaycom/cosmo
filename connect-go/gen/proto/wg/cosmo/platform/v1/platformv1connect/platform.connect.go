@@ -53,6 +53,36 @@ const (
 	// PlatformServiceUpdatePlaygroundDefaultHeadersProcedure is the fully-qualified name of the
 	// PlatformService's UpdatePlaygroundDefaultHeaders RPC.
 	PlatformServiceUpdatePlaygroundDefaultHeadersProcedure = "/wg.cosmo.platform.v1.PlatformService/UpdatePlaygroundDefaultHeaders"
+	// PlatformServiceGetGraphCollectionsProcedure is the fully-qualified name of the PlatformService's
+	// GetGraphCollections RPC.
+	PlatformServiceGetGraphCollectionsProcedure = "/wg.cosmo.platform.v1.PlatformService/GetGraphCollections"
+	// PlatformServiceGetGraphCollectionOperationProcedure is the fully-qualified name of the
+	// PlatformService's GetGraphCollectionOperation RPC.
+	PlatformServiceGetGraphCollectionOperationProcedure = "/wg.cosmo.platform.v1.PlatformService/GetGraphCollectionOperation"
+	// PlatformServiceCreateGraphCollectionProcedure is the fully-qualified name of the
+	// PlatformService's CreateGraphCollection RPC.
+	PlatformServiceCreateGraphCollectionProcedure = "/wg.cosmo.platform.v1.PlatformService/CreateGraphCollection"
+	// PlatformServiceRenameGraphCollectionProcedure is the fully-qualified name of the
+	// PlatformService's RenameGraphCollection RPC.
+	PlatformServiceRenameGraphCollectionProcedure = "/wg.cosmo.platform.v1.PlatformService/RenameGraphCollection"
+	// PlatformServiceShareGraphCollectionProcedure is the fully-qualified name of the PlatformService's
+	// ShareGraphCollection RPC.
+	PlatformServiceShareGraphCollectionProcedure = "/wg.cosmo.platform.v1.PlatformService/ShareGraphCollection"
+	// PlatformServiceDeleteGraphCollectionProcedure is the fully-qualified name of the
+	// PlatformService's DeleteGraphCollection RPC.
+	PlatformServiceDeleteGraphCollectionProcedure = "/wg.cosmo.platform.v1.PlatformService/DeleteGraphCollection"
+	// PlatformServiceCreateGraphCollectionOperationProcedure is the fully-qualified name of the
+	// PlatformService's CreateGraphCollectionOperation RPC.
+	PlatformServiceCreateGraphCollectionOperationProcedure = "/wg.cosmo.platform.v1.PlatformService/CreateGraphCollectionOperation"
+	// PlatformServiceUpdateGraphCollectionOperationProcedure is the fully-qualified name of the
+	// PlatformService's UpdateGraphCollectionOperation RPC.
+	PlatformServiceUpdateGraphCollectionOperationProcedure = "/wg.cosmo.platform.v1.PlatformService/UpdateGraphCollectionOperation"
+	// PlatformServiceRenameGraphCollectionOperationProcedure is the fully-qualified name of the
+	// PlatformService's RenameGraphCollectionOperation RPC.
+	PlatformServiceRenameGraphCollectionOperationProcedure = "/wg.cosmo.platform.v1.PlatformService/RenameGraphCollectionOperation"
+	// PlatformServiceDeleteGraphCollectionOperationProcedure is the fully-qualified name of the
+	// PlatformService's DeleteGraphCollectionOperation RPC.
+	PlatformServiceDeleteGraphCollectionOperationProcedure = "/wg.cosmo.platform.v1.PlatformService/DeleteGraphCollectionOperation"
 	// PlatformServiceCreateNamespaceProcedure is the fully-qualified name of the PlatformService's
 	// CreateNamespace RPC.
 	PlatformServiceCreateNamespaceProcedure = "/wg.cosmo.platform.v1.PlatformService/CreateNamespace"
@@ -334,6 +364,18 @@ const (
 	// PlatformServiceDeleteIntegrationProcedure is the fully-qualified name of the PlatformService's
 	// DeleteIntegration RPC.
 	PlatformServiceDeleteIntegrationProcedure = "/wg.cosmo.platform.v1.PlatformService/DeleteIntegration"
+	// PlatformServiceGetAuditLogStreamConfigProcedure is the fully-qualified name of the
+	// PlatformService's GetAuditLogStreamConfig RPC.
+	PlatformServiceGetAuditLogStreamConfigProcedure = "/wg.cosmo.platform.v1.PlatformService/GetAuditLogStreamConfig"
+	// PlatformServiceUpsertAuditLogStreamConfigProcedure is the fully-qualified name of the
+	// PlatformService's UpsertAuditLogStreamConfig RPC.
+	PlatformServiceUpsertAuditLogStreamConfigProcedure = "/wg.cosmo.platform.v1.PlatformService/UpsertAuditLogStreamConfig"
+	// PlatformServiceDeleteAuditLogStreamConfigProcedure is the fully-qualified name of the
+	// PlatformService's DeleteAuditLogStreamConfig RPC.
+	PlatformServiceDeleteAuditLogStreamConfigProcedure = "/wg.cosmo.platform.v1.PlatformService/DeleteAuditLogStreamConfig"
+	// PlatformServiceTestAuditLogStreamConfigProcedure is the fully-qualified name of the
+	// PlatformService's TestAuditLogStreamConfig RPC.
+	PlatformServiceTestAuditLogStreamConfigProcedure = "/wg.cosmo.platform.v1.PlatformService/TestAuditLogStreamConfig"
 	// PlatformServiceDeleteUserProcedure is the fully-qualified name of the PlatformService's
 	// DeleteUser RPC.
 	PlatformServiceDeleteUserProcedure = "/wg.cosmo.platform.v1.PlatformService/DeleteUser"
@@ -406,6 +448,9 @@ const (
 	// PlatformServiceUpdateFeatureSettingsProcedure is the fully-qualified name of the
 	// PlatformService's UpdateFeatureSettings RPC.
 	PlatformServiceUpdateFeatureSettingsProcedure = "/wg.cosmo.platform.v1.PlatformService/UpdateFeatureSettings"
+	// PlatformServiceAcceptFeatureTermsProcedure is the fully-qualified name of the PlatformService's
+	// AcceptFeatureTerms RPC.
+	PlatformServiceAcceptFeatureTermsProcedure = "/wg.cosmo.platform.v1.PlatformService/AcceptFeatureTerms"
 	// PlatformServiceGetSubgraphMembersProcedure is the fully-qualified name of the PlatformService's
 	// GetSubgraphMembers RPC.
 	PlatformServiceGetSubgraphMembersProcedure = "/wg.cosmo.platform.v1.PlatformService/GetSubgraphMembers"
@@ -451,6 +496,9 @@ const (
 	// PlatformServiceGetFieldUsageProcedure is the fully-qualified name of the PlatformService's
 	// GetFieldUsage RPC.
 	PlatformServiceGetFieldUsageProcedure = "/wg.cosmo.platform.v1.PlatformService/GetFieldUsage"
+	// PlatformServiceGetGraphFieldUsageProcedure is the fully-qualified name of the PlatformService's
+	// GetGraphFieldUsage RPC.
+	PlatformServiceGetGraphFieldUsageProcedure = "/wg.cosmo.platform.v1.PlatformService/GetGraphFieldUsage"
 	// PlatformServiceGetOrganizationRequestsCountProcedure is the fully-qualified name of the
 	// PlatformService's GetOrganizationRequestsCount RPC.
 	PlatformServiceGetOrganizationRequestsCountProcedure = "/wg.cosmo.platform.v1.PlatformService/GetOrganizationRequestsCount"
@@ -637,6 +685,17 @@ type PlatformServiceClient interface {
 	// Playground default headers
 	GetPlaygroundDefaultHeaders(context.Context, *connect.Request[v1.GetPlaygroundDefaultHeadersRequest]) (*connect.Response[v1.GetPlaygroundDefaultHeadersResponse], error)
 	UpdatePlaygroundDefaultHeaders(context.Context, *connect.Request[v1.UpdatePlaygroundDefaultHeadersRequest]) (*connect.Response[v1.UpdatePlaygroundDefaultHeadersResponse], error)
+	// GraphCollections
+	GetGraphCollections(context.Context, *connect.Request[v1.GetGraphCollectionsRequest]) (*connect.Response[v1.GetGraphCollectionsResponse], error)
+	GetGraphCollectionOperation(context.Context, *connect.Request[v1.GetGraphCollectionOperationRequest]) (*connect.Response[v1.GetGraphCollectionOperationResponse], error)
+	CreateGraphCollection(context.Context, *connect.Request[v1.CreateGraphCollectionRequest]) (*connect.Response[v1.CreateGraphCollectionResponse], error)
+	RenameGraphCollection(context.Context, *connect.Request[v1.RenameGraphCollectionRequest]) (*connect.Response[v1.RenameGraphCollectionResponse], error)
+	ShareGraphCollection(context.Context, *connect.Request[v1.ShareGraphCollectionRequest]) (*connect.Response[v1.ShareGraphCollectionResponse], error)
+	DeleteGraphCollection(context.Context, *connect.Request[v1.DeleteGraphCollectionRequest]) (*connect.Response[v1.DeleteGraphCollectionResponse], error)
+	CreateGraphCollectionOperation(context.Context, *connect.Request[v1.CreateGraphCollectionOperationRequest]) (*connect.Response[v1.CreateGraphCollectionOperationResponse], error)
+	UpdateGraphCollectionOperation(context.Context, *connect.Request[v1.UpdateGraphCollectionOperationRequest]) (*connect.Response[v1.UpdateGraphCollectionOperationResponse], error)
+	RenameGraphCollectionOperation(context.Context, *connect.Request[v1.RenameGraphCollectionOperationRequest]) (*connect.Response[v1.RenameGraphCollectionOperationResponse], error)
+	DeleteGraphCollectionOperation(context.Context, *connect.Request[v1.DeleteGraphCollectionOperationRequest]) (*connect.Response[v1.DeleteGraphCollectionOperationResponse], error)
 	// Namespaces
 	CreateNamespace(context.Context, *connect.Request[v1.CreateNamespaceRequest]) (*connect.Response[v1.CreateNamespaceResponse], error)
 	DeleteNamespace(context.Context, *connect.Request[v1.DeleteNamespaceRequest]) (*connect.Response[v1.DeleteNamespaceResponse], error)
@@ -818,6 +877,14 @@ type PlatformServiceClient interface {
 	UpdateIntegrationConfig(context.Context, *connect.Request[v1.UpdateIntegrationConfigRequest]) (*connect.Response[v1.UpdateIntegrationConfigResponse], error)
 	// DeleteIntegration deletes an organization web integration hook
 	DeleteIntegration(context.Context, *connect.Request[v1.DeleteIntegrationRequest]) (*connect.Response[v1.DeleteIntegrationResponse], error)
+	// GetAuditLogStreamConfig returns the organization's audit log stream (Splunk HEC) configuration
+	GetAuditLogStreamConfig(context.Context, *connect.Request[v1.GetAuditLogStreamConfigRequest]) (*connect.Response[v1.GetAuditLogStreamConfigResponse], error)
+	// UpsertAuditLogStreamConfig creates or updates the organization's audit log stream configuration
+	UpsertAuditLogStreamConfig(context.Context, *connect.Request[v1.UpsertAuditLogStreamConfigRequest]) (*connect.Response[v1.UpsertAuditLogStreamConfigResponse], error)
+	// DeleteAuditLogStreamConfig removes the organization's audit log stream configuration
+	DeleteAuditLogStreamConfig(context.Context, *connect.Request[v1.DeleteAuditLogStreamConfigRequest]) (*connect.Response[v1.DeleteAuditLogStreamConfigResponse], error)
+	// TestAuditLogStreamConfig sends a single test event to the configured collector
+	TestAuditLogStreamConfig(context.Context, *connect.Request[v1.TestAuditLogStreamConfigRequest]) (*connect.Response[v1.TestAuditLogStreamConfigResponse], error)
 	// DeleteUser deletes the user
 	DeleteUser(context.Context, *connect.Request[v1.DeleteUserRequest]) (*connect.Response[v1.DeleteUserResponse], error)
 	// DeleteOrganization deletes an organization
@@ -864,8 +931,10 @@ type PlatformServiceClient interface {
 	GetChangelogBySchemaVersion(context.Context, *connect.Request[v1.GetChangelogBySchemaVersionRequest]) (*connect.Response[v1.GetChangelogBySchemaVersionResponse], error)
 	// GetUserAccessibleResources returns all the federated and subgraphs where the user has write permissions
 	GetUserAccessibleResources(context.Context, *connect.Request[v1.GetUserAccessibleResourcesRequest]) (*connect.Response[v1.GetUserAccessibleResourcesResponse], error)
-	// UpdateFeatureSettings updates the setinngs of features(ai, rbac, scim) of the organization
+	// UpdateFeatureSettings updates the settings of features of the organization
 	UpdateFeatureSettings(context.Context, *connect.Request[v1.UpdateFeatureSettingsRequest]) (*connect.Response[v1.UpdateFeatureSettingsResponse], error)
+	// AcceptFeatureTerms accepts the terms for an organization feature
+	AcceptFeatureTerms(context.Context, *connect.Request[v1.AcceptFeatureTermsRequest]) (*connect.Response[v1.AcceptFeatureTermsResponse], error)
 	// GetSubgraphMembers gets all the members of the subgraph
 	GetSubgraphMembers(context.Context, *connect.Request[v1.GetSubgraphMembersRequest]) (*connect.Response[v1.GetSubgraphMembersResponse], error)
 	// AddReadme adds a readme of a target, can be a subgraph or a federated graph
@@ -889,6 +958,7 @@ type PlatformServiceClient interface {
 	GetSubgraphMetrics(context.Context, *connect.Request[v1.GetSubgraphMetricsRequest]) (*connect.Response[v1.GetSubgraphMetricsResponse], error)
 	GetSubgraphMetricsErrorRate(context.Context, *connect.Request[v1.GetSubgraphMetricsErrorRateRequest]) (*connect.Response[v1.GetSubgraphMetricsErrorRateResponse], error)
 	GetFieldUsage(context.Context, *connect.Request[v1.GetFieldUsageRequest]) (*connect.Response[v1.GetFieldUsageResponse], error)
+	GetGraphFieldUsage(context.Context, *connect.Request[v1.GetGraphFieldUsageRequest]) (*connect.Response[v1.GetGraphFieldUsageResponse], error)
 	GetOrganizationRequestsCount(context.Context, *connect.Request[v1.GetOrganizationRequestsCountRequest]) (*connect.Response[v1.GetOrganizationRequestsCountResponse], error)
 	CreateOrganization(context.Context, *connect.Request[v1.CreateOrganizationRequest]) (*connect.Response[v1.CreateOrganizationResponse], error)
 	// EnableLintingForTheNamespace enables the lint check for the namespace passed.
@@ -1049,6 +1119,66 @@ func NewPlatformServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+PlatformServiceUpdatePlaygroundDefaultHeadersProcedure,
 			connect.WithSchema(platformServiceMethods.ByName("UpdatePlaygroundDefaultHeaders")),
+			connect.WithClientOptions(opts...),
+		),
+		getGraphCollections: connect.NewClient[v1.GetGraphCollectionsRequest, v1.GetGraphCollectionsResponse](
+			httpClient,
+			baseURL+PlatformServiceGetGraphCollectionsProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("GetGraphCollections")),
+			connect.WithClientOptions(opts...),
+		),
+		getGraphCollectionOperation: connect.NewClient[v1.GetGraphCollectionOperationRequest, v1.GetGraphCollectionOperationResponse](
+			httpClient,
+			baseURL+PlatformServiceGetGraphCollectionOperationProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("GetGraphCollectionOperation")),
+			connect.WithClientOptions(opts...),
+		),
+		createGraphCollection: connect.NewClient[v1.CreateGraphCollectionRequest, v1.CreateGraphCollectionResponse](
+			httpClient,
+			baseURL+PlatformServiceCreateGraphCollectionProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("CreateGraphCollection")),
+			connect.WithClientOptions(opts...),
+		),
+		renameGraphCollection: connect.NewClient[v1.RenameGraphCollectionRequest, v1.RenameGraphCollectionResponse](
+			httpClient,
+			baseURL+PlatformServiceRenameGraphCollectionProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("RenameGraphCollection")),
+			connect.WithClientOptions(opts...),
+		),
+		shareGraphCollection: connect.NewClient[v1.ShareGraphCollectionRequest, v1.ShareGraphCollectionResponse](
+			httpClient,
+			baseURL+PlatformServiceShareGraphCollectionProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("ShareGraphCollection")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteGraphCollection: connect.NewClient[v1.DeleteGraphCollectionRequest, v1.DeleteGraphCollectionResponse](
+			httpClient,
+			baseURL+PlatformServiceDeleteGraphCollectionProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("DeleteGraphCollection")),
+			connect.WithClientOptions(opts...),
+		),
+		createGraphCollectionOperation: connect.NewClient[v1.CreateGraphCollectionOperationRequest, v1.CreateGraphCollectionOperationResponse](
+			httpClient,
+			baseURL+PlatformServiceCreateGraphCollectionOperationProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("CreateGraphCollectionOperation")),
+			connect.WithClientOptions(opts...),
+		),
+		updateGraphCollectionOperation: connect.NewClient[v1.UpdateGraphCollectionOperationRequest, v1.UpdateGraphCollectionOperationResponse](
+			httpClient,
+			baseURL+PlatformServiceUpdateGraphCollectionOperationProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("UpdateGraphCollectionOperation")),
+			connect.WithClientOptions(opts...),
+		),
+		renameGraphCollectionOperation: connect.NewClient[v1.RenameGraphCollectionOperationRequest, v1.RenameGraphCollectionOperationResponse](
+			httpClient,
+			baseURL+PlatformServiceRenameGraphCollectionOperationProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("RenameGraphCollectionOperation")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteGraphCollectionOperation: connect.NewClient[v1.DeleteGraphCollectionOperationRequest, v1.DeleteGraphCollectionOperationResponse](
+			httpClient,
+			baseURL+PlatformServiceDeleteGraphCollectionOperationProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("DeleteGraphCollectionOperation")),
 			connect.WithClientOptions(opts...),
 		),
 		createNamespace: connect.NewClient[v1.CreateNamespaceRequest, v1.CreateNamespaceResponse](
@@ -1615,6 +1745,30 @@ func NewPlatformServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(platformServiceMethods.ByName("DeleteIntegration")),
 			connect.WithClientOptions(opts...),
 		),
+		getAuditLogStreamConfig: connect.NewClient[v1.GetAuditLogStreamConfigRequest, v1.GetAuditLogStreamConfigResponse](
+			httpClient,
+			baseURL+PlatformServiceGetAuditLogStreamConfigProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("GetAuditLogStreamConfig")),
+			connect.WithClientOptions(opts...),
+		),
+		upsertAuditLogStreamConfig: connect.NewClient[v1.UpsertAuditLogStreamConfigRequest, v1.UpsertAuditLogStreamConfigResponse](
+			httpClient,
+			baseURL+PlatformServiceUpsertAuditLogStreamConfigProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("UpsertAuditLogStreamConfig")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteAuditLogStreamConfig: connect.NewClient[v1.DeleteAuditLogStreamConfigRequest, v1.DeleteAuditLogStreamConfigResponse](
+			httpClient,
+			baseURL+PlatformServiceDeleteAuditLogStreamConfigProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("DeleteAuditLogStreamConfig")),
+			connect.WithClientOptions(opts...),
+		),
+		testAuditLogStreamConfig: connect.NewClient[v1.TestAuditLogStreamConfigRequest, v1.TestAuditLogStreamConfigResponse](
+			httpClient,
+			baseURL+PlatformServiceTestAuditLogStreamConfigProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("TestAuditLogStreamConfig")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteUser: connect.NewClient[v1.DeleteUserRequest, v1.DeleteUserResponse](
 			httpClient,
 			baseURL+PlatformServiceDeleteUserProcedure,
@@ -1759,6 +1913,12 @@ func NewPlatformServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(platformServiceMethods.ByName("UpdateFeatureSettings")),
 			connect.WithClientOptions(opts...),
 		),
+		acceptFeatureTerms: connect.NewClient[v1.AcceptFeatureTermsRequest, v1.AcceptFeatureTermsResponse](
+			httpClient,
+			baseURL+PlatformServiceAcceptFeatureTermsProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("AcceptFeatureTerms")),
+			connect.WithClientOptions(opts...),
+		),
 		getSubgraphMembers: connect.NewClient[v1.GetSubgraphMembersRequest, v1.GetSubgraphMembersResponse](
 			httpClient,
 			baseURL+PlatformServiceGetSubgraphMembersProcedure,
@@ -1853,6 +2013,13 @@ func NewPlatformServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			httpClient,
 			baseURL+PlatformServiceGetFieldUsageProcedure,
 			connect.WithSchema(platformServiceMethods.ByName("GetFieldUsage")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		getGraphFieldUsage: connect.NewClient[v1.GetGraphFieldUsageRequest, v1.GetGraphFieldUsageResponse](
+			httpClient,
+			baseURL+PlatformServiceGetGraphFieldUsageProcedure,
+			connect.WithSchema(platformServiceMethods.ByName("GetGraphFieldUsage")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
@@ -2215,6 +2382,16 @@ type platformServiceClient struct {
 	getPlaygroundScripts                               *connect.Client[v1.GetPlaygroundScriptsRequest, v1.GetPlaygroundScriptsResponse]
 	getPlaygroundDefaultHeaders                        *connect.Client[v1.GetPlaygroundDefaultHeadersRequest, v1.GetPlaygroundDefaultHeadersResponse]
 	updatePlaygroundDefaultHeaders                     *connect.Client[v1.UpdatePlaygroundDefaultHeadersRequest, v1.UpdatePlaygroundDefaultHeadersResponse]
+	getGraphCollections                                *connect.Client[v1.GetGraphCollectionsRequest, v1.GetGraphCollectionsResponse]
+	getGraphCollectionOperation                        *connect.Client[v1.GetGraphCollectionOperationRequest, v1.GetGraphCollectionOperationResponse]
+	createGraphCollection                              *connect.Client[v1.CreateGraphCollectionRequest, v1.CreateGraphCollectionResponse]
+	renameGraphCollection                              *connect.Client[v1.RenameGraphCollectionRequest, v1.RenameGraphCollectionResponse]
+	shareGraphCollection                               *connect.Client[v1.ShareGraphCollectionRequest, v1.ShareGraphCollectionResponse]
+	deleteGraphCollection                              *connect.Client[v1.DeleteGraphCollectionRequest, v1.DeleteGraphCollectionResponse]
+	createGraphCollectionOperation                     *connect.Client[v1.CreateGraphCollectionOperationRequest, v1.CreateGraphCollectionOperationResponse]
+	updateGraphCollectionOperation                     *connect.Client[v1.UpdateGraphCollectionOperationRequest, v1.UpdateGraphCollectionOperationResponse]
+	renameGraphCollectionOperation                     *connect.Client[v1.RenameGraphCollectionOperationRequest, v1.RenameGraphCollectionOperationResponse]
+	deleteGraphCollectionOperation                     *connect.Client[v1.DeleteGraphCollectionOperationRequest, v1.DeleteGraphCollectionOperationResponse]
 	createNamespace                                    *connect.Client[v1.CreateNamespaceRequest, v1.CreateNamespaceResponse]
 	deleteNamespace                                    *connect.Client[v1.DeleteNamespaceRequest, v1.DeleteNamespaceResponse]
 	renameNamespace                                    *connect.Client[v1.RenameNamespaceRequest, v1.RenameNamespaceResponse]
@@ -2309,6 +2486,10 @@ type platformServiceClient struct {
 	getOrganizationIntegrations                        *connect.Client[v1.GetOrganizationIntegrationsRequest, v1.GetOrganizationIntegrationsResponse]
 	updateIntegrationConfig                            *connect.Client[v1.UpdateIntegrationConfigRequest, v1.UpdateIntegrationConfigResponse]
 	deleteIntegration                                  *connect.Client[v1.DeleteIntegrationRequest, v1.DeleteIntegrationResponse]
+	getAuditLogStreamConfig                            *connect.Client[v1.GetAuditLogStreamConfigRequest, v1.GetAuditLogStreamConfigResponse]
+	upsertAuditLogStreamConfig                         *connect.Client[v1.UpsertAuditLogStreamConfigRequest, v1.UpsertAuditLogStreamConfigResponse]
+	deleteAuditLogStreamConfig                         *connect.Client[v1.DeleteAuditLogStreamConfigRequest, v1.DeleteAuditLogStreamConfigResponse]
+	testAuditLogStreamConfig                           *connect.Client[v1.TestAuditLogStreamConfigRequest, v1.TestAuditLogStreamConfigResponse]
 	deleteUser                                         *connect.Client[v1.DeleteUserRequest, v1.DeleteUserResponse]
 	deleteOrganization                                 *connect.Client[v1.DeleteOrganizationRequest, v1.DeleteOrganizationResponse]
 	restoreOrganization                                *connect.Client[v1.RestoreOrganizationRequest, v1.RestoreOrganizationResponse]
@@ -2333,6 +2514,7 @@ type platformServiceClient struct {
 	getChangelogBySchemaVersion                        *connect.Client[v1.GetChangelogBySchemaVersionRequest, v1.GetChangelogBySchemaVersionResponse]
 	getUserAccessibleResources                         *connect.Client[v1.GetUserAccessibleResourcesRequest, v1.GetUserAccessibleResourcesResponse]
 	updateFeatureSettings                              *connect.Client[v1.UpdateFeatureSettingsRequest, v1.UpdateFeatureSettingsResponse]
+	acceptFeatureTerms                                 *connect.Client[v1.AcceptFeatureTermsRequest, v1.AcceptFeatureTermsResponse]
 	getSubgraphMembers                                 *connect.Client[v1.GetSubgraphMembersRequest, v1.GetSubgraphMembersResponse]
 	addReadme                                          *connect.Client[v1.AddReadmeRequest, v1.AddReadmeResponse]
 	getUserAccessiblePermissions                       *connect.Client[v1.GetUserAccessiblePermissionsRequest, v1.GetUserAccessiblePermissionsResponse]
@@ -2348,6 +2530,7 @@ type platformServiceClient struct {
 	getSubgraphMetrics                                 *connect.Client[v1.GetSubgraphMetricsRequest, v1.GetSubgraphMetricsResponse]
 	getSubgraphMetricsErrorRate                        *connect.Client[v1.GetSubgraphMetricsErrorRateRequest, v1.GetSubgraphMetricsErrorRateResponse]
 	getFieldUsage                                      *connect.Client[v1.GetFieldUsageRequest, v1.GetFieldUsageResponse]
+	getGraphFieldUsage                                 *connect.Client[v1.GetGraphFieldUsageRequest, v1.GetGraphFieldUsageResponse]
 	getOrganizationRequestsCount                       *connect.Client[v1.GetOrganizationRequestsCountRequest, v1.GetOrganizationRequestsCountResponse]
 	createOrganization                                 *connect.Client[v1.CreateOrganizationRequest, v1.CreateOrganizationResponse]
 	enableLintingForTheNamespace                       *connect.Client[v1.EnableLintingForTheNamespaceRequest, v1.EnableLintingForTheNamespaceResponse]
@@ -2438,6 +2621,61 @@ func (c *platformServiceClient) GetPlaygroundDefaultHeaders(ctx context.Context,
 // wg.cosmo.platform.v1.PlatformService.UpdatePlaygroundDefaultHeaders.
 func (c *platformServiceClient) UpdatePlaygroundDefaultHeaders(ctx context.Context, req *connect.Request[v1.UpdatePlaygroundDefaultHeadersRequest]) (*connect.Response[v1.UpdatePlaygroundDefaultHeadersResponse], error) {
 	return c.updatePlaygroundDefaultHeaders.CallUnary(ctx, req)
+}
+
+// GetGraphCollections calls wg.cosmo.platform.v1.PlatformService.GetGraphCollections.
+func (c *platformServiceClient) GetGraphCollections(ctx context.Context, req *connect.Request[v1.GetGraphCollectionsRequest]) (*connect.Response[v1.GetGraphCollectionsResponse], error) {
+	return c.getGraphCollections.CallUnary(ctx, req)
+}
+
+// GetGraphCollectionOperation calls
+// wg.cosmo.platform.v1.PlatformService.GetGraphCollectionOperation.
+func (c *platformServiceClient) GetGraphCollectionOperation(ctx context.Context, req *connect.Request[v1.GetGraphCollectionOperationRequest]) (*connect.Response[v1.GetGraphCollectionOperationResponse], error) {
+	return c.getGraphCollectionOperation.CallUnary(ctx, req)
+}
+
+// CreateGraphCollection calls wg.cosmo.platform.v1.PlatformService.CreateGraphCollection.
+func (c *platformServiceClient) CreateGraphCollection(ctx context.Context, req *connect.Request[v1.CreateGraphCollectionRequest]) (*connect.Response[v1.CreateGraphCollectionResponse], error) {
+	return c.createGraphCollection.CallUnary(ctx, req)
+}
+
+// RenameGraphCollection calls wg.cosmo.platform.v1.PlatformService.RenameGraphCollection.
+func (c *platformServiceClient) RenameGraphCollection(ctx context.Context, req *connect.Request[v1.RenameGraphCollectionRequest]) (*connect.Response[v1.RenameGraphCollectionResponse], error) {
+	return c.renameGraphCollection.CallUnary(ctx, req)
+}
+
+// ShareGraphCollection calls wg.cosmo.platform.v1.PlatformService.ShareGraphCollection.
+func (c *platformServiceClient) ShareGraphCollection(ctx context.Context, req *connect.Request[v1.ShareGraphCollectionRequest]) (*connect.Response[v1.ShareGraphCollectionResponse], error) {
+	return c.shareGraphCollection.CallUnary(ctx, req)
+}
+
+// DeleteGraphCollection calls wg.cosmo.platform.v1.PlatformService.DeleteGraphCollection.
+func (c *platformServiceClient) DeleteGraphCollection(ctx context.Context, req *connect.Request[v1.DeleteGraphCollectionRequest]) (*connect.Response[v1.DeleteGraphCollectionResponse], error) {
+	return c.deleteGraphCollection.CallUnary(ctx, req)
+}
+
+// CreateGraphCollectionOperation calls
+// wg.cosmo.platform.v1.PlatformService.CreateGraphCollectionOperation.
+func (c *platformServiceClient) CreateGraphCollectionOperation(ctx context.Context, req *connect.Request[v1.CreateGraphCollectionOperationRequest]) (*connect.Response[v1.CreateGraphCollectionOperationResponse], error) {
+	return c.createGraphCollectionOperation.CallUnary(ctx, req)
+}
+
+// UpdateGraphCollectionOperation calls
+// wg.cosmo.platform.v1.PlatformService.UpdateGraphCollectionOperation.
+func (c *platformServiceClient) UpdateGraphCollectionOperation(ctx context.Context, req *connect.Request[v1.UpdateGraphCollectionOperationRequest]) (*connect.Response[v1.UpdateGraphCollectionOperationResponse], error) {
+	return c.updateGraphCollectionOperation.CallUnary(ctx, req)
+}
+
+// RenameGraphCollectionOperation calls
+// wg.cosmo.platform.v1.PlatformService.RenameGraphCollectionOperation.
+func (c *platformServiceClient) RenameGraphCollectionOperation(ctx context.Context, req *connect.Request[v1.RenameGraphCollectionOperationRequest]) (*connect.Response[v1.RenameGraphCollectionOperationResponse], error) {
+	return c.renameGraphCollectionOperation.CallUnary(ctx, req)
+}
+
+// DeleteGraphCollectionOperation calls
+// wg.cosmo.platform.v1.PlatformService.DeleteGraphCollectionOperation.
+func (c *platformServiceClient) DeleteGraphCollectionOperation(ctx context.Context, req *connect.Request[v1.DeleteGraphCollectionOperationRequest]) (*connect.Response[v1.DeleteGraphCollectionOperationResponse], error) {
+	return c.deleteGraphCollectionOperation.CallUnary(ctx, req)
 }
 
 // CreateNamespace calls wg.cosmo.platform.v1.PlatformService.CreateNamespace.
@@ -2927,6 +3165,26 @@ func (c *platformServiceClient) DeleteIntegration(ctx context.Context, req *conn
 	return c.deleteIntegration.CallUnary(ctx, req)
 }
 
+// GetAuditLogStreamConfig calls wg.cosmo.platform.v1.PlatformService.GetAuditLogStreamConfig.
+func (c *platformServiceClient) GetAuditLogStreamConfig(ctx context.Context, req *connect.Request[v1.GetAuditLogStreamConfigRequest]) (*connect.Response[v1.GetAuditLogStreamConfigResponse], error) {
+	return c.getAuditLogStreamConfig.CallUnary(ctx, req)
+}
+
+// UpsertAuditLogStreamConfig calls wg.cosmo.platform.v1.PlatformService.UpsertAuditLogStreamConfig.
+func (c *platformServiceClient) UpsertAuditLogStreamConfig(ctx context.Context, req *connect.Request[v1.UpsertAuditLogStreamConfigRequest]) (*connect.Response[v1.UpsertAuditLogStreamConfigResponse], error) {
+	return c.upsertAuditLogStreamConfig.CallUnary(ctx, req)
+}
+
+// DeleteAuditLogStreamConfig calls wg.cosmo.platform.v1.PlatformService.DeleteAuditLogStreamConfig.
+func (c *platformServiceClient) DeleteAuditLogStreamConfig(ctx context.Context, req *connect.Request[v1.DeleteAuditLogStreamConfigRequest]) (*connect.Response[v1.DeleteAuditLogStreamConfigResponse], error) {
+	return c.deleteAuditLogStreamConfig.CallUnary(ctx, req)
+}
+
+// TestAuditLogStreamConfig calls wg.cosmo.platform.v1.PlatformService.TestAuditLogStreamConfig.
+func (c *platformServiceClient) TestAuditLogStreamConfig(ctx context.Context, req *connect.Request[v1.TestAuditLogStreamConfigRequest]) (*connect.Response[v1.TestAuditLogStreamConfigResponse], error) {
+	return c.testAuditLogStreamConfig.CallUnary(ctx, req)
+}
+
 // DeleteUser calls wg.cosmo.platform.v1.PlatformService.DeleteUser.
 func (c *platformServiceClient) DeleteUser(ctx context.Context, req *connect.Request[v1.DeleteUserRequest]) (*connect.Response[v1.DeleteUserResponse], error) {
 	return c.deleteUser.CallUnary(ctx, req)
@@ -3048,6 +3306,11 @@ func (c *platformServiceClient) UpdateFeatureSettings(ctx context.Context, req *
 	return c.updateFeatureSettings.CallUnary(ctx, req)
 }
 
+// AcceptFeatureTerms calls wg.cosmo.platform.v1.PlatformService.AcceptFeatureTerms.
+func (c *platformServiceClient) AcceptFeatureTerms(ctx context.Context, req *connect.Request[v1.AcceptFeatureTermsRequest]) (*connect.Response[v1.AcceptFeatureTermsResponse], error) {
+	return c.acceptFeatureTerms.CallUnary(ctx, req)
+}
+
 // GetSubgraphMembers calls wg.cosmo.platform.v1.PlatformService.GetSubgraphMembers.
 func (c *platformServiceClient) GetSubgraphMembers(ctx context.Context, req *connect.Request[v1.GetSubgraphMembersRequest]) (*connect.Response[v1.GetSubgraphMembersResponse], error) {
 	return c.getSubgraphMembers.CallUnary(ctx, req)
@@ -3123,6 +3386,11 @@ func (c *platformServiceClient) GetSubgraphMetricsErrorRate(ctx context.Context,
 // GetFieldUsage calls wg.cosmo.platform.v1.PlatformService.GetFieldUsage.
 func (c *platformServiceClient) GetFieldUsage(ctx context.Context, req *connect.Request[v1.GetFieldUsageRequest]) (*connect.Response[v1.GetFieldUsageResponse], error) {
 	return c.getFieldUsage.CallUnary(ctx, req)
+}
+
+// GetGraphFieldUsage calls wg.cosmo.platform.v1.PlatformService.GetGraphFieldUsage.
+func (c *platformServiceClient) GetGraphFieldUsage(ctx context.Context, req *connect.Request[v1.GetGraphFieldUsageRequest]) (*connect.Response[v1.GetGraphFieldUsageResponse], error) {
+	return c.getGraphFieldUsage.CallUnary(ctx, req)
 }
 
 // GetOrganizationRequestsCount calls
@@ -3447,6 +3715,17 @@ type PlatformServiceHandler interface {
 	// Playground default headers
 	GetPlaygroundDefaultHeaders(context.Context, *connect.Request[v1.GetPlaygroundDefaultHeadersRequest]) (*connect.Response[v1.GetPlaygroundDefaultHeadersResponse], error)
 	UpdatePlaygroundDefaultHeaders(context.Context, *connect.Request[v1.UpdatePlaygroundDefaultHeadersRequest]) (*connect.Response[v1.UpdatePlaygroundDefaultHeadersResponse], error)
+	// GraphCollections
+	GetGraphCollections(context.Context, *connect.Request[v1.GetGraphCollectionsRequest]) (*connect.Response[v1.GetGraphCollectionsResponse], error)
+	GetGraphCollectionOperation(context.Context, *connect.Request[v1.GetGraphCollectionOperationRequest]) (*connect.Response[v1.GetGraphCollectionOperationResponse], error)
+	CreateGraphCollection(context.Context, *connect.Request[v1.CreateGraphCollectionRequest]) (*connect.Response[v1.CreateGraphCollectionResponse], error)
+	RenameGraphCollection(context.Context, *connect.Request[v1.RenameGraphCollectionRequest]) (*connect.Response[v1.RenameGraphCollectionResponse], error)
+	ShareGraphCollection(context.Context, *connect.Request[v1.ShareGraphCollectionRequest]) (*connect.Response[v1.ShareGraphCollectionResponse], error)
+	DeleteGraphCollection(context.Context, *connect.Request[v1.DeleteGraphCollectionRequest]) (*connect.Response[v1.DeleteGraphCollectionResponse], error)
+	CreateGraphCollectionOperation(context.Context, *connect.Request[v1.CreateGraphCollectionOperationRequest]) (*connect.Response[v1.CreateGraphCollectionOperationResponse], error)
+	UpdateGraphCollectionOperation(context.Context, *connect.Request[v1.UpdateGraphCollectionOperationRequest]) (*connect.Response[v1.UpdateGraphCollectionOperationResponse], error)
+	RenameGraphCollectionOperation(context.Context, *connect.Request[v1.RenameGraphCollectionOperationRequest]) (*connect.Response[v1.RenameGraphCollectionOperationResponse], error)
+	DeleteGraphCollectionOperation(context.Context, *connect.Request[v1.DeleteGraphCollectionOperationRequest]) (*connect.Response[v1.DeleteGraphCollectionOperationResponse], error)
 	// Namespaces
 	CreateNamespace(context.Context, *connect.Request[v1.CreateNamespaceRequest]) (*connect.Response[v1.CreateNamespaceResponse], error)
 	DeleteNamespace(context.Context, *connect.Request[v1.DeleteNamespaceRequest]) (*connect.Response[v1.DeleteNamespaceResponse], error)
@@ -3628,6 +3907,14 @@ type PlatformServiceHandler interface {
 	UpdateIntegrationConfig(context.Context, *connect.Request[v1.UpdateIntegrationConfigRequest]) (*connect.Response[v1.UpdateIntegrationConfigResponse], error)
 	// DeleteIntegration deletes an organization web integration hook
 	DeleteIntegration(context.Context, *connect.Request[v1.DeleteIntegrationRequest]) (*connect.Response[v1.DeleteIntegrationResponse], error)
+	// GetAuditLogStreamConfig returns the organization's audit log stream (Splunk HEC) configuration
+	GetAuditLogStreamConfig(context.Context, *connect.Request[v1.GetAuditLogStreamConfigRequest]) (*connect.Response[v1.GetAuditLogStreamConfigResponse], error)
+	// UpsertAuditLogStreamConfig creates or updates the organization's audit log stream configuration
+	UpsertAuditLogStreamConfig(context.Context, *connect.Request[v1.UpsertAuditLogStreamConfigRequest]) (*connect.Response[v1.UpsertAuditLogStreamConfigResponse], error)
+	// DeleteAuditLogStreamConfig removes the organization's audit log stream configuration
+	DeleteAuditLogStreamConfig(context.Context, *connect.Request[v1.DeleteAuditLogStreamConfigRequest]) (*connect.Response[v1.DeleteAuditLogStreamConfigResponse], error)
+	// TestAuditLogStreamConfig sends a single test event to the configured collector
+	TestAuditLogStreamConfig(context.Context, *connect.Request[v1.TestAuditLogStreamConfigRequest]) (*connect.Response[v1.TestAuditLogStreamConfigResponse], error)
 	// DeleteUser deletes the user
 	DeleteUser(context.Context, *connect.Request[v1.DeleteUserRequest]) (*connect.Response[v1.DeleteUserResponse], error)
 	// DeleteOrganization deletes an organization
@@ -3674,8 +3961,10 @@ type PlatformServiceHandler interface {
 	GetChangelogBySchemaVersion(context.Context, *connect.Request[v1.GetChangelogBySchemaVersionRequest]) (*connect.Response[v1.GetChangelogBySchemaVersionResponse], error)
 	// GetUserAccessibleResources returns all the federated and subgraphs where the user has write permissions
 	GetUserAccessibleResources(context.Context, *connect.Request[v1.GetUserAccessibleResourcesRequest]) (*connect.Response[v1.GetUserAccessibleResourcesResponse], error)
-	// UpdateFeatureSettings updates the setinngs of features(ai, rbac, scim) of the organization
+	// UpdateFeatureSettings updates the settings of features of the organization
 	UpdateFeatureSettings(context.Context, *connect.Request[v1.UpdateFeatureSettingsRequest]) (*connect.Response[v1.UpdateFeatureSettingsResponse], error)
+	// AcceptFeatureTerms accepts the terms for an organization feature
+	AcceptFeatureTerms(context.Context, *connect.Request[v1.AcceptFeatureTermsRequest]) (*connect.Response[v1.AcceptFeatureTermsResponse], error)
 	// GetSubgraphMembers gets all the members of the subgraph
 	GetSubgraphMembers(context.Context, *connect.Request[v1.GetSubgraphMembersRequest]) (*connect.Response[v1.GetSubgraphMembersResponse], error)
 	// AddReadme adds a readme of a target, can be a subgraph or a federated graph
@@ -3699,6 +3988,7 @@ type PlatformServiceHandler interface {
 	GetSubgraphMetrics(context.Context, *connect.Request[v1.GetSubgraphMetricsRequest]) (*connect.Response[v1.GetSubgraphMetricsResponse], error)
 	GetSubgraphMetricsErrorRate(context.Context, *connect.Request[v1.GetSubgraphMetricsErrorRateRequest]) (*connect.Response[v1.GetSubgraphMetricsErrorRateResponse], error)
 	GetFieldUsage(context.Context, *connect.Request[v1.GetFieldUsageRequest]) (*connect.Response[v1.GetFieldUsageResponse], error)
+	GetGraphFieldUsage(context.Context, *connect.Request[v1.GetGraphFieldUsageRequest]) (*connect.Response[v1.GetGraphFieldUsageResponse], error)
 	GetOrganizationRequestsCount(context.Context, *connect.Request[v1.GetOrganizationRequestsCountRequest]) (*connect.Response[v1.GetOrganizationRequestsCountResponse], error)
 	CreateOrganization(context.Context, *connect.Request[v1.CreateOrganizationRequest]) (*connect.Response[v1.CreateOrganizationResponse], error)
 	// EnableLintingForTheNamespace enables the lint check for the namespace passed.
@@ -3855,6 +4145,66 @@ func NewPlatformServiceHandler(svc PlatformServiceHandler, opts ...connect.Handl
 		PlatformServiceUpdatePlaygroundDefaultHeadersProcedure,
 		svc.UpdatePlaygroundDefaultHeaders,
 		connect.WithSchema(platformServiceMethods.ByName("UpdatePlaygroundDefaultHeaders")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceGetGraphCollectionsHandler := connect.NewUnaryHandler(
+		PlatformServiceGetGraphCollectionsProcedure,
+		svc.GetGraphCollections,
+		connect.WithSchema(platformServiceMethods.ByName("GetGraphCollections")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceGetGraphCollectionOperationHandler := connect.NewUnaryHandler(
+		PlatformServiceGetGraphCollectionOperationProcedure,
+		svc.GetGraphCollectionOperation,
+		connect.WithSchema(platformServiceMethods.ByName("GetGraphCollectionOperation")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceCreateGraphCollectionHandler := connect.NewUnaryHandler(
+		PlatformServiceCreateGraphCollectionProcedure,
+		svc.CreateGraphCollection,
+		connect.WithSchema(platformServiceMethods.ByName("CreateGraphCollection")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceRenameGraphCollectionHandler := connect.NewUnaryHandler(
+		PlatformServiceRenameGraphCollectionProcedure,
+		svc.RenameGraphCollection,
+		connect.WithSchema(platformServiceMethods.ByName("RenameGraphCollection")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceShareGraphCollectionHandler := connect.NewUnaryHandler(
+		PlatformServiceShareGraphCollectionProcedure,
+		svc.ShareGraphCollection,
+		connect.WithSchema(platformServiceMethods.ByName("ShareGraphCollection")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceDeleteGraphCollectionHandler := connect.NewUnaryHandler(
+		PlatformServiceDeleteGraphCollectionProcedure,
+		svc.DeleteGraphCollection,
+		connect.WithSchema(platformServiceMethods.ByName("DeleteGraphCollection")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceCreateGraphCollectionOperationHandler := connect.NewUnaryHandler(
+		PlatformServiceCreateGraphCollectionOperationProcedure,
+		svc.CreateGraphCollectionOperation,
+		connect.WithSchema(platformServiceMethods.ByName("CreateGraphCollectionOperation")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceUpdateGraphCollectionOperationHandler := connect.NewUnaryHandler(
+		PlatformServiceUpdateGraphCollectionOperationProcedure,
+		svc.UpdateGraphCollectionOperation,
+		connect.WithSchema(platformServiceMethods.ByName("UpdateGraphCollectionOperation")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceRenameGraphCollectionOperationHandler := connect.NewUnaryHandler(
+		PlatformServiceRenameGraphCollectionOperationProcedure,
+		svc.RenameGraphCollectionOperation,
+		connect.WithSchema(platformServiceMethods.ByName("RenameGraphCollectionOperation")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceDeleteGraphCollectionOperationHandler := connect.NewUnaryHandler(
+		PlatformServiceDeleteGraphCollectionOperationProcedure,
+		svc.DeleteGraphCollectionOperation,
+		connect.WithSchema(platformServiceMethods.ByName("DeleteGraphCollectionOperation")),
 		connect.WithHandlerOptions(opts...),
 	)
 	platformServiceCreateNamespaceHandler := connect.NewUnaryHandler(
@@ -4421,6 +4771,30 @@ func NewPlatformServiceHandler(svc PlatformServiceHandler, opts ...connect.Handl
 		connect.WithSchema(platformServiceMethods.ByName("DeleteIntegration")),
 		connect.WithHandlerOptions(opts...),
 	)
+	platformServiceGetAuditLogStreamConfigHandler := connect.NewUnaryHandler(
+		PlatformServiceGetAuditLogStreamConfigProcedure,
+		svc.GetAuditLogStreamConfig,
+		connect.WithSchema(platformServiceMethods.ByName("GetAuditLogStreamConfig")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceUpsertAuditLogStreamConfigHandler := connect.NewUnaryHandler(
+		PlatformServiceUpsertAuditLogStreamConfigProcedure,
+		svc.UpsertAuditLogStreamConfig,
+		connect.WithSchema(platformServiceMethods.ByName("UpsertAuditLogStreamConfig")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceDeleteAuditLogStreamConfigHandler := connect.NewUnaryHandler(
+		PlatformServiceDeleteAuditLogStreamConfigProcedure,
+		svc.DeleteAuditLogStreamConfig,
+		connect.WithSchema(platformServiceMethods.ByName("DeleteAuditLogStreamConfig")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceTestAuditLogStreamConfigHandler := connect.NewUnaryHandler(
+		PlatformServiceTestAuditLogStreamConfigProcedure,
+		svc.TestAuditLogStreamConfig,
+		connect.WithSchema(platformServiceMethods.ByName("TestAuditLogStreamConfig")),
+		connect.WithHandlerOptions(opts...),
+	)
 	platformServiceDeleteUserHandler := connect.NewUnaryHandler(
 		PlatformServiceDeleteUserProcedure,
 		svc.DeleteUser,
@@ -4565,6 +4939,12 @@ func NewPlatformServiceHandler(svc PlatformServiceHandler, opts ...connect.Handl
 		connect.WithSchema(platformServiceMethods.ByName("UpdateFeatureSettings")),
 		connect.WithHandlerOptions(opts...),
 	)
+	platformServiceAcceptFeatureTermsHandler := connect.NewUnaryHandler(
+		PlatformServiceAcceptFeatureTermsProcedure,
+		svc.AcceptFeatureTerms,
+		connect.WithSchema(platformServiceMethods.ByName("AcceptFeatureTerms")),
+		connect.WithHandlerOptions(opts...),
+	)
 	platformServiceGetSubgraphMembersHandler := connect.NewUnaryHandler(
 		PlatformServiceGetSubgraphMembersProcedure,
 		svc.GetSubgraphMembers,
@@ -4659,6 +5039,13 @@ func NewPlatformServiceHandler(svc PlatformServiceHandler, opts ...connect.Handl
 		PlatformServiceGetFieldUsageProcedure,
 		svc.GetFieldUsage,
 		connect.WithSchema(platformServiceMethods.ByName("GetFieldUsage")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformServiceGetGraphFieldUsageHandler := connect.NewUnaryHandler(
+		PlatformServiceGetGraphFieldUsageProcedure,
+		svc.GetGraphFieldUsage,
+		connect.WithSchema(platformServiceMethods.ByName("GetGraphFieldUsage")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
@@ -5024,6 +5411,26 @@ func NewPlatformServiceHandler(svc PlatformServiceHandler, opts ...connect.Handl
 			platformServiceGetPlaygroundDefaultHeadersHandler.ServeHTTP(w, r)
 		case PlatformServiceUpdatePlaygroundDefaultHeadersProcedure:
 			platformServiceUpdatePlaygroundDefaultHeadersHandler.ServeHTTP(w, r)
+		case PlatformServiceGetGraphCollectionsProcedure:
+			platformServiceGetGraphCollectionsHandler.ServeHTTP(w, r)
+		case PlatformServiceGetGraphCollectionOperationProcedure:
+			platformServiceGetGraphCollectionOperationHandler.ServeHTTP(w, r)
+		case PlatformServiceCreateGraphCollectionProcedure:
+			platformServiceCreateGraphCollectionHandler.ServeHTTP(w, r)
+		case PlatformServiceRenameGraphCollectionProcedure:
+			platformServiceRenameGraphCollectionHandler.ServeHTTP(w, r)
+		case PlatformServiceShareGraphCollectionProcedure:
+			platformServiceShareGraphCollectionHandler.ServeHTTP(w, r)
+		case PlatformServiceDeleteGraphCollectionProcedure:
+			platformServiceDeleteGraphCollectionHandler.ServeHTTP(w, r)
+		case PlatformServiceCreateGraphCollectionOperationProcedure:
+			platformServiceCreateGraphCollectionOperationHandler.ServeHTTP(w, r)
+		case PlatformServiceUpdateGraphCollectionOperationProcedure:
+			platformServiceUpdateGraphCollectionOperationHandler.ServeHTTP(w, r)
+		case PlatformServiceRenameGraphCollectionOperationProcedure:
+			platformServiceRenameGraphCollectionOperationHandler.ServeHTTP(w, r)
+		case PlatformServiceDeleteGraphCollectionOperationProcedure:
+			platformServiceDeleteGraphCollectionOperationHandler.ServeHTTP(w, r)
 		case PlatformServiceCreateNamespaceProcedure:
 			platformServiceCreateNamespaceHandler.ServeHTTP(w, r)
 		case PlatformServiceDeleteNamespaceProcedure:
@@ -5212,6 +5619,14 @@ func NewPlatformServiceHandler(svc PlatformServiceHandler, opts ...connect.Handl
 			platformServiceUpdateIntegrationConfigHandler.ServeHTTP(w, r)
 		case PlatformServiceDeleteIntegrationProcedure:
 			platformServiceDeleteIntegrationHandler.ServeHTTP(w, r)
+		case PlatformServiceGetAuditLogStreamConfigProcedure:
+			platformServiceGetAuditLogStreamConfigHandler.ServeHTTP(w, r)
+		case PlatformServiceUpsertAuditLogStreamConfigProcedure:
+			platformServiceUpsertAuditLogStreamConfigHandler.ServeHTTP(w, r)
+		case PlatformServiceDeleteAuditLogStreamConfigProcedure:
+			platformServiceDeleteAuditLogStreamConfigHandler.ServeHTTP(w, r)
+		case PlatformServiceTestAuditLogStreamConfigProcedure:
+			platformServiceTestAuditLogStreamConfigHandler.ServeHTTP(w, r)
 		case PlatformServiceDeleteUserProcedure:
 			platformServiceDeleteUserHandler.ServeHTTP(w, r)
 		case PlatformServiceDeleteOrganizationProcedure:
@@ -5260,6 +5675,8 @@ func NewPlatformServiceHandler(svc PlatformServiceHandler, opts ...connect.Handl
 			platformServiceGetUserAccessibleResourcesHandler.ServeHTTP(w, r)
 		case PlatformServiceUpdateFeatureSettingsProcedure:
 			platformServiceUpdateFeatureSettingsHandler.ServeHTTP(w, r)
+		case PlatformServiceAcceptFeatureTermsProcedure:
+			platformServiceAcceptFeatureTermsHandler.ServeHTTP(w, r)
 		case PlatformServiceGetSubgraphMembersProcedure:
 			platformServiceGetSubgraphMembersHandler.ServeHTTP(w, r)
 		case PlatformServiceAddReadmeProcedure:
@@ -5290,6 +5707,8 @@ func NewPlatformServiceHandler(svc PlatformServiceHandler, opts ...connect.Handl
 			platformServiceGetSubgraphMetricsErrorRateHandler.ServeHTTP(w, r)
 		case PlatformServiceGetFieldUsageProcedure:
 			platformServiceGetFieldUsageHandler.ServeHTTP(w, r)
+		case PlatformServiceGetGraphFieldUsageProcedure:
+			platformServiceGetGraphFieldUsageHandler.ServeHTTP(w, r)
 		case PlatformServiceGetOrganizationRequestsCountProcedure:
 			platformServiceGetOrganizationRequestsCountHandler.ServeHTTP(w, r)
 		case PlatformServiceCreateOrganizationProcedure:
@@ -5437,6 +5856,46 @@ func (UnimplementedPlatformServiceHandler) GetPlaygroundDefaultHeaders(context.C
 
 func (UnimplementedPlatformServiceHandler) UpdatePlaygroundDefaultHeaders(context.Context, *connect.Request[v1.UpdatePlaygroundDefaultHeadersRequest]) (*connect.Response[v1.UpdatePlaygroundDefaultHeadersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.UpdatePlaygroundDefaultHeaders is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) GetGraphCollections(context.Context, *connect.Request[v1.GetGraphCollectionsRequest]) (*connect.Response[v1.GetGraphCollectionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.GetGraphCollections is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) GetGraphCollectionOperation(context.Context, *connect.Request[v1.GetGraphCollectionOperationRequest]) (*connect.Response[v1.GetGraphCollectionOperationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.GetGraphCollectionOperation is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) CreateGraphCollection(context.Context, *connect.Request[v1.CreateGraphCollectionRequest]) (*connect.Response[v1.CreateGraphCollectionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.CreateGraphCollection is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) RenameGraphCollection(context.Context, *connect.Request[v1.RenameGraphCollectionRequest]) (*connect.Response[v1.RenameGraphCollectionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.RenameGraphCollection is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) ShareGraphCollection(context.Context, *connect.Request[v1.ShareGraphCollectionRequest]) (*connect.Response[v1.ShareGraphCollectionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.ShareGraphCollection is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) DeleteGraphCollection(context.Context, *connect.Request[v1.DeleteGraphCollectionRequest]) (*connect.Response[v1.DeleteGraphCollectionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.DeleteGraphCollection is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) CreateGraphCollectionOperation(context.Context, *connect.Request[v1.CreateGraphCollectionOperationRequest]) (*connect.Response[v1.CreateGraphCollectionOperationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.CreateGraphCollectionOperation is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) UpdateGraphCollectionOperation(context.Context, *connect.Request[v1.UpdateGraphCollectionOperationRequest]) (*connect.Response[v1.UpdateGraphCollectionOperationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.UpdateGraphCollectionOperation is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) RenameGraphCollectionOperation(context.Context, *connect.Request[v1.RenameGraphCollectionOperationRequest]) (*connect.Response[v1.RenameGraphCollectionOperationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.RenameGraphCollectionOperation is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) DeleteGraphCollectionOperation(context.Context, *connect.Request[v1.DeleteGraphCollectionOperationRequest]) (*connect.Response[v1.DeleteGraphCollectionOperationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.DeleteGraphCollectionOperation is not implemented"))
 }
 
 func (UnimplementedPlatformServiceHandler) CreateNamespace(context.Context, *connect.Request[v1.CreateNamespaceRequest]) (*connect.Response[v1.CreateNamespaceResponse], error) {
@@ -5815,6 +6274,22 @@ func (UnimplementedPlatformServiceHandler) DeleteIntegration(context.Context, *c
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.DeleteIntegration is not implemented"))
 }
 
+func (UnimplementedPlatformServiceHandler) GetAuditLogStreamConfig(context.Context, *connect.Request[v1.GetAuditLogStreamConfigRequest]) (*connect.Response[v1.GetAuditLogStreamConfigResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.GetAuditLogStreamConfig is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) UpsertAuditLogStreamConfig(context.Context, *connect.Request[v1.UpsertAuditLogStreamConfigRequest]) (*connect.Response[v1.UpsertAuditLogStreamConfigResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.UpsertAuditLogStreamConfig is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) DeleteAuditLogStreamConfig(context.Context, *connect.Request[v1.DeleteAuditLogStreamConfigRequest]) (*connect.Response[v1.DeleteAuditLogStreamConfigResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.DeleteAuditLogStreamConfig is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) TestAuditLogStreamConfig(context.Context, *connect.Request[v1.TestAuditLogStreamConfigRequest]) (*connect.Response[v1.TestAuditLogStreamConfigResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.TestAuditLogStreamConfig is not implemented"))
+}
+
 func (UnimplementedPlatformServiceHandler) DeleteUser(context.Context, *connect.Request[v1.DeleteUserRequest]) (*connect.Response[v1.DeleteUserResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.DeleteUser is not implemented"))
 }
@@ -5911,6 +6386,10 @@ func (UnimplementedPlatformServiceHandler) UpdateFeatureSettings(context.Context
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.UpdateFeatureSettings is not implemented"))
 }
 
+func (UnimplementedPlatformServiceHandler) AcceptFeatureTerms(context.Context, *connect.Request[v1.AcceptFeatureTermsRequest]) (*connect.Response[v1.AcceptFeatureTermsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.AcceptFeatureTerms is not implemented"))
+}
+
 func (UnimplementedPlatformServiceHandler) GetSubgraphMembers(context.Context, *connect.Request[v1.GetSubgraphMembersRequest]) (*connect.Response[v1.GetSubgraphMembersResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.GetSubgraphMembers is not implemented"))
 }
@@ -5969,6 +6448,10 @@ func (UnimplementedPlatformServiceHandler) GetSubgraphMetricsErrorRate(context.C
 
 func (UnimplementedPlatformServiceHandler) GetFieldUsage(context.Context, *connect.Request[v1.GetFieldUsageRequest]) (*connect.Response[v1.GetFieldUsageResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.GetFieldUsage is not implemented"))
+}
+
+func (UnimplementedPlatformServiceHandler) GetGraphFieldUsage(context.Context, *connect.Request[v1.GetGraphFieldUsageRequest]) (*connect.Response[v1.GetGraphFieldUsageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("wg.cosmo.platform.v1.PlatformService.GetGraphFieldUsage is not implemented"))
 }
 
 func (UnimplementedPlatformServiceHandler) GetOrganizationRequestsCount(context.Context, *connect.Request[v1.GetOrganizationRequestsCountRequest]) (*connect.Response[v1.GetOrganizationRequestsCountResponse], error) {

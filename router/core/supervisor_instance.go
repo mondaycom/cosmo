@@ -9,6 +9,9 @@ import (
 
 	"github.com/KimMachineGun/automemlimit/memlimit"
 	"github.com/dustin/go-humanize"
+	"github.com/wundergraph/cosmo/router/internal/controlplane"
+	rjwt "github.com/wundergraph/cosmo/router/internal/jwt"
+	"github.com/wundergraph/cosmo/router/internal/prompttoquery"
 	"github.com/wundergraph/cosmo/router/pkg/authentication"
 	"github.com/wundergraph/cosmo/router/pkg/config"
 	"github.com/wundergraph/cosmo/router/pkg/controlplane/selfregister"
@@ -89,6 +92,8 @@ func newRouter(ctx context.Context, params RouterResources, additionalOptions ..
 
 	if cfg.AccessLogs.Enabled {
 		c := &AccessLogsConfig{
+			Filter:                cfg.AccessLogs.Router.Filter,
+			SubgraphFilter:        cfg.AccessLogs.Subgraphs.Filter,
 			Attributes:            cfg.AccessLogs.Router.Fields,
 			IgnoreQueryParamsList: cfg.AccessLogs.Router.IgnoreQueryParamsList,
 			SubgraphEnabled:       cfg.AccessLogs.Subgraphs.Enabled,
@@ -119,6 +124,7 @@ func newRouter(ctx context.Context, params RouterResources, additionalOptions ..
 					StackTrace:    cfg.AccessLogs.AddStacktrace,
 					Pretty:        !cfg.JSONLog,
 				})
+
 				if err != nil {
 					return nil, fmt.Errorf("could not create buffered logger: %w", err)
 				}
@@ -157,6 +163,26 @@ func newRouter(ctx context.Context, params RouterResources, additionalOptions ..
 			return nil, fmt.Errorf("could not create self register: %w", err)
 		}
 		options = append(options, WithSelfRegistration(selfRegister))
+	}
+
+	if cfg.MCP.Enabled && cfg.Graph.Token != "" {
+		claims, err := rjwt.ExtractFederatedGraphTokenClaims(cfg.Graph.Token)
+		if err != nil {
+			return nil, fmt.Errorf("could not inspect graph token features: %w", err)
+		}
+
+		if claims.HasFeature(rjwt.FeaturePromptToQuery) {
+			controlplaneTransport, err := controlplane.NewTransport(cfg.Graph.Token, logger)
+			if err != nil {
+				return nil, fmt.Errorf("could not create controlplane transport: %w", err)
+			}
+
+			promptToQueryClient, err := prompttoquery.New(cfg.ControlplaneURL, controlplaneTransport)
+			if err != nil {
+				return nil, fmt.Errorf("could not create prompt-to-query client: %w", err)
+			}
+			options = append(options, WithPromptToQueryClient(promptToQueryClient))
+		}
 	}
 
 	if opt := optionFromExecutionConfig(&cfg.ExecutionConfig, cfg.RouterConfigPath); opt != nil {
@@ -218,6 +244,8 @@ func optionsFromResources(logger *zap.Logger, config *config.Config, reloadPersi
 		WithAutomatedPersistedQueriesConfig(config.AutomaticPersistedQueries),
 		WithApolloCompatibilityFlagsConfig(config.ApolloCompatibilityFlags),
 		WithApolloRouterCompatibilityFlags(config.ApolloRouterCompatibilityFlags),
+		WithGraphQLOverHTTP(config.GraphQLOverHTTP),
+		WithBackwardsCompatibility(config.BackwardsCompatibility),
 		WithStorageProviders(config.StorageProviders),
 		WithGraphQLPath(config.GraphQLPath),
 		WithModulesConfig(config.Modules),
@@ -264,6 +292,7 @@ func optionsFromResources(logger *zap.Logger, config *config.Config, reloadPersi
 			AllowMethods:     config.CORS.AllowMethods,
 			AllowCredentials: config.CORS.AllowCredentials,
 			AllowHeaders:     config.CORS.AllowHeaders,
+			ExposeHeaders:    config.CORS.ExposeHeaders,
 			MaxAge:           config.CORS.MaxAge,
 		}),
 		WithTLSConfig(config.TLS),
@@ -320,6 +349,7 @@ func setupAuthenticators(ctx context.Context, logger *zap.Logger, cfg *config.Co
 			KeyId:     jwks.KeyId,
 
 			Audiences: jwks.Audiences,
+			Issuers:   jwks.Issuers,
 			RefreshUnknownKID: authentication.RefreshUnknownKIDConfig{
 				Enabled:  jwks.RefreshUnknownKID.Enabled,
 				MaxWait:  jwks.RefreshUnknownKID.MaxWait,

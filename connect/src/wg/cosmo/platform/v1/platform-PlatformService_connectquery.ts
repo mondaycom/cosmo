@@ -41,6 +41,58 @@ export const getPlaygroundDefaultHeaders = PlatformService.method.getPlaygroundD
 export const updatePlaygroundDefaultHeaders = PlatformService.method.updatePlaygroundDefaultHeaders;
 
 /**
+ * GraphCollections
+ *
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.GetGraphCollections
+ */
+export const getGraphCollections = PlatformService.method.getGraphCollections;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.GetGraphCollectionOperation
+ */
+export const getGraphCollectionOperation = PlatformService.method.getGraphCollectionOperation;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.CreateGraphCollection
+ */
+export const createGraphCollection = PlatformService.method.createGraphCollection;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.RenameGraphCollection
+ */
+export const renameGraphCollection = PlatformService.method.renameGraphCollection;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.ShareGraphCollection
+ */
+export const shareGraphCollection = PlatformService.method.shareGraphCollection;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.DeleteGraphCollection
+ */
+export const deleteGraphCollection = PlatformService.method.deleteGraphCollection;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.CreateGraphCollectionOperation
+ */
+export const createGraphCollectionOperation = PlatformService.method.createGraphCollectionOperation;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.UpdateGraphCollectionOperation
+ */
+export const updateGraphCollectionOperation = PlatformService.method.updateGraphCollectionOperation;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.RenameGraphCollectionOperation
+ */
+export const renameGraphCollectionOperation = PlatformService.method.renameGraphCollectionOperation;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.DeleteGraphCollectionOperation
+ */
+export const deleteGraphCollectionOperation = PlatformService.method.deleteGraphCollectionOperation;
+
+/**
  * Namespaces
  *
  * @generated from rpc wg.cosmo.platform.v1.PlatformService.CreateNamespace
@@ -682,6 +734,34 @@ export const updateIntegrationConfig = PlatformService.method.updateIntegrationC
 export const deleteIntegration = PlatformService.method.deleteIntegration;
 
 /**
+ * GetAuditLogStreamConfig returns the organization's audit log stream (Splunk HEC) configuration
+ *
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.GetAuditLogStreamConfig
+ */
+export const getAuditLogStreamConfig = PlatformService.method.getAuditLogStreamConfig;
+
+/**
+ * UpsertAuditLogStreamConfig creates or updates the organization's audit log stream configuration
+ *
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.UpsertAuditLogStreamConfig
+ */
+export const upsertAuditLogStreamConfig = PlatformService.method.upsertAuditLogStreamConfig;
+
+/**
+ * DeleteAuditLogStreamConfig removes the organization's audit log stream configuration
+ *
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.DeleteAuditLogStreamConfig
+ */
+export const deleteAuditLogStreamConfig = PlatformService.method.deleteAuditLogStreamConfig;
+
+/**
+ * TestAuditLogStreamConfig sends a single test event to the configured collector
+ *
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.TestAuditLogStreamConfig
+ */
+export const testAuditLogStreamConfig = PlatformService.method.testAuditLogStreamConfig;
+
+/**
  * DeleteUser deletes the user
  *
  * @generated from rpc wg.cosmo.platform.v1.PlatformService.DeleteUser
@@ -843,11 +923,18 @@ export const getChangelogBySchemaVersion = PlatformService.method.getChangelogBy
 export const getUserAccessibleResources = PlatformService.method.getUserAccessibleResources;
 
 /**
- * UpdateFeatureSettings updates the setinngs of features(ai, rbac, scim) of the organization
+ * UpdateFeatureSettings updates the settings of features of the organization
  *
  * @generated from rpc wg.cosmo.platform.v1.PlatformService.UpdateFeatureSettings
  */
 export const updateFeatureSettings = PlatformService.method.updateFeatureSettings;
+
+/**
+ * AcceptFeatureTerms accepts the terms for an organization feature
+ *
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.AcceptFeatureTerms
+ */
+export const acceptFeatureTerms = PlatformService.method.acceptFeatureTerms;
 
 /**
  * GetSubgraphMembers gets all the members of the subgraph
@@ -939,6 +1026,11 @@ export const getSubgraphMetricsErrorRate = PlatformService.method.getSubgraphMet
  * @generated from rpc wg.cosmo.platform.v1.PlatformService.GetFieldUsage
  */
 export const getFieldUsage = PlatformService.method.getFieldUsage;
+
+/**
+ * @generated from rpc wg.cosmo.platform.v1.PlatformService.GetGraphFieldUsage
+ */
+export const getGraphFieldUsage = PlatformService.method.getGraphFieldUsage;
 
 /**
  * @generated from rpc wg.cosmo.platform.v1.PlatformService.GetOrganizationRequestsCount

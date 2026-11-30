@@ -61,6 +61,7 @@ type TracingExporter struct {
 	Endpoint              string              `yaml:"endpoint,omitempty"`
 	HTTPPath              string              `yaml:"path,omitempty" envDefault:"/v1/traces"`
 	Headers               map[string]string   `yaml:"headers,omitempty"`
+	SamplingRate          *float64            `yaml:"sampling_rate,omitempty"`
 	TracingExporterConfig `yaml:",inline"`
 }
 
@@ -152,6 +153,7 @@ type Prometheus struct {
 	Path                string                     `yaml:"path" envDefault:"/metrics" env:"PROMETHEUS_HTTP_PATH"`
 	ListenAddr          string                     `yaml:"listen_addr" envDefault:"127.0.0.1:8088" env:"PROMETHEUS_LISTEN_ADDR"`
 	GraphqlCache        bool                       `yaml:"graphql_cache" envDefault:"false" env:"PROMETHEUS_GRAPHQL_CACHE"`
+	ResponseCache       bool                       `yaml:"response_cache" envDefault:"false" env:"PROMETHEUS_RESPONSE_CACHE"`
 	ConnectionStats     bool                       `yaml:"connection_stats" envDefault:"false" env:"PROMETHEUS_CONNECTION_STATS"`
 	Network             TelemetryCategory          `yaml:"network" envPrefix:"PROMETHEUS_NETWORK_"`
 	Resolver            TelemetryCategory          `yaml:"resolver" envPrefix:"PROMETHEUS_RESOLVER_"`
@@ -170,6 +172,7 @@ type MetricsOTLP struct {
 	Enabled             bool                  `yaml:"enabled" envDefault:"true" env:"METRICS_OTLP_ENABLED"`
 	RouterRuntime       bool                  `yaml:"router_runtime" envDefault:"true" env:"METRICS_OTLP_ROUTER_RUNTIME"`
 	GraphqlCache        bool                  `yaml:"graphql_cache" envDefault:"false" env:"METRICS_OTLP_GRAPHQL_CACHE"`
+	ResponseCache       bool                  `yaml:"response_cache" envDefault:"false" env:"METRICS_OTLP_RESPONSE_CACHE"`
 	ConnectionStats     bool                  `yaml:"connection_stats" envDefault:"false" env:"METRICS_OTLP_CONNECTION_STATS"`
 	Network             TelemetryCategory     `yaml:"network" envPrefix:"METRICS_OTLP_NETWORK_"`
 	Resolver            TelemetryCategory     `yaml:"resolver" envPrefix:"METRICS_OTLP_RESOLVER_"`
@@ -206,6 +209,7 @@ type CORS struct {
 	MatchOrigins     []string      `yaml:"match_origins" env:"CORS_MATCH_ORIGINS" envSeparator:";"`
 	AllowMethods     []string      `yaml:"allow_methods" envDefault:"HEAD,GET,POST" env:"CORS_ALLOW_METHODS"`
 	AllowHeaders     []string      `yaml:"allow_headers" envDefault:"Origin,Content-Length,Content-Type" env:"CORS_ALLOW_HEADERS"`
+	ExposeHeaders    []string      `yaml:"expose_headers" env:"CORS_EXPOSE_HEADERS"`
 	AllowCredentials bool          `yaml:"allow_credentials" envDefault:"true" env:"CORS_ALLOW_CREDENTIALS"`
 	MaxAge           time.Duration `yaml:"max_age" envDefault:"5m" env:"CORS_MAX_AGE"`
 }
@@ -234,6 +238,18 @@ type RouterTrafficConfiguration struct {
 	DecompressionEnabled bool `yaml:"decompression_enabled" envDefault:"true"`
 	// ResponseCompressionMinSize is the minimum size of the response body in bytes to enable response compression
 	ResponseCompressionMinSize BytesString `yaml:"response_compression_min_size" envDefault:"4KiB" env:"RESPONSE_COMPRESSION_MIN_SIZE"`
+	// RequestReadTimeout is the maximum duration for reading the entire client request, including headers and body.
+	// A zero or negative value falls back to the default of 60s.
+	RequestReadTimeout time.Duration `yaml:"request_read_timeout" envDefault:"60s" env:"ROUTER_REQUEST_READ_TIMEOUT"`
+	// RequestHeaderReadTimeout is the maximum duration for reading the client request headers.
+	// A zero or negative value falls back to RequestReadTimeout.
+	RequestHeaderReadTimeout time.Duration `yaml:"request_header_read_timeout" envDefault:"0s" env:"ROUTER_REQUEST_HEADER_READ_TIMEOUT"`
+	// IdleTimeout is the maximum duration to wait for the next request on a keep-alive client connection.
+	// A zero or negative value falls back to RequestReadTimeout.
+	IdleTimeout time.Duration `yaml:"idle_timeout" envDefault:"0s" env:"ROUTER_IDLE_TIMEOUT"`
+	// WriteTimeout is the maximum duration before timing out writes of the response to the client.
+	// It is disabled by default because it also caps long-lived responses such as SSE and multipart subscriptions.
+	WriteTimeout time.Duration `yaml:"write_timeout" envDefault:"0s" env:"ROUTER_WRITE_TIMEOUT"`
 }
 
 type GlobalSubgraphRequestRule struct {
@@ -311,17 +327,26 @@ type SubgraphCacheControlRule struct {
 }
 
 type CacheControlPolicy struct {
-	Enabled   bool                       `yaml:"enabled" envDefault:"false" env:"CACHE_CONTROL_POLICY_ENABLED"`
-	Value     string                     `yaml:"value" env:"CACHE_CONTROL_POLICY_VALUE"`
-	Subgraphs []SubgraphCacheControlRule `yaml:"subgraphs,omitempty"`
+	Enabled bool   `yaml:"enabled" envDefault:"false" env:"CACHE_CONTROL_POLICY_ENABLED"`
+	Value   string `yaml:"value" env:"CACHE_CONTROL_POLICY_VALUE"`
+	// MissingNoStore merges a fetch with no caching directives as no-store.
+	MissingNoStore bool                       `yaml:"missing_no_store" envDefault:"false" env:"CACHE_CONTROL_POLICY_MISSING_NO_STORE"`
+	Subgraphs      []SubgraphCacheControlRule `yaml:"subgraphs,omitempty"`
 }
 
+// HeaderRules configures header propagation between the client, the router and
+// the subgraphs (the top-level `headers` key).
 type HeaderRules struct {
-	// All is a set of rules that apply to all requests
-	All             *GlobalHeaderRule            `yaml:"all,omitempty"`
-	Subgraphs       map[string]*GlobalHeaderRule `yaml:"subgraphs,omitempty"`
-	CookieWhitelist []string                     `yaml:"cookie_whitelist,omitempty"`
-	Router          RouterHeaderRules            `yaml:"router,omitempty"`
+	// All is a set of rules that apply to all subgraph requests and responses.
+	All *GlobalHeaderRule `yaml:"all,omitempty"`
+	// Subgraphs maps a subgraph name to rules that apply only to that subgraph.
+	// They are applied after the rules in All.
+	Subgraphs map[string]*GlobalHeaderRule `yaml:"subgraphs,omitempty"`
+	// CookieWhitelist lists the cookie keys forwarded to subgraphs. If empty, all
+	// cookies are forwarded. It has no effect unless the Cookie header is propagated.
+	CookieWhitelist []string `yaml:"cookie_whitelist,omitempty"`
+	// Router is a set of rules that apply to the router's response to the client.
+	Router RouterHeaderRules `yaml:"router,omitempty"`
 }
 
 type RouterHeaderRules struct {
@@ -338,8 +363,15 @@ type GlobalHeaderRule struct {
 type HeaderRuleOperation string
 
 const (
+	// HeaderRuleOperationPropagate forwards the named or matching headers as they
+	// are, optionally renamed or with a default value when they are missing.
 	HeaderRuleOperationPropagate HeaderRuleOperation = "propagate"
-	HeaderRuleOperationSet       HeaderRuleOperation = "set"
+	// HeaderRuleOperationSet sets a header to a static value, an expression result
+	// or the contents of a file.
+	HeaderRuleOperationSet HeaderRuleOperation = "set"
+	// HeaderRuleOperationRemove removes the named or matching headers from the
+	// request forwarded to the subgraph.
+	HeaderRuleOperationRemove HeaderRuleOperation = "remove"
 )
 
 type HeaderRule interface {
@@ -379,6 +411,7 @@ type RequestHeaderRule struct {
 type FileHeaderSource struct {
 	Path            string        `yaml:"path"`
 	RefreshInterval time.Duration `yaml:"refresh_interval,omitempty"`
+	Prefix          string        `yaml:"prefix,omitempty"`
 }
 
 func (r *RequestHeaderRule) GetOperation() HeaderRuleOperation {
@@ -482,7 +515,7 @@ type EngineExecutionConfiguration struct {
 	EnableExecutionPlanCacheResponseHeader bool `envDefault:"false" env:"ENGINE_ENABLE_EXECUTION_PLAN_CACHE_RESPONSE_HEADER" yaml:"enable_execution_plan_cache_response_header"`
 
 	MaxConcurrentResolvers int  `envDefault:"1024" env:"ENGINE_MAX_CONCURRENT_RESOLVERS" yaml:"max_concurrent_resolvers,omitempty"`
-	EnableNetPoll          bool `envDefault:"true" env:"ENGINE_ENABLE_NET_POLL" yaml:"enable_net_poll"`
+	EnableNetPoll          bool `envDefault:"false" env:"ENGINE_ENABLE_NET_POLL" yaml:"enable_net_poll"`
 
 	ExecutionPlanCacheSize                           int64         `envDefault:"1024" env:"ENGINE_EXECUTION_PLAN_CACHE_SIZE" yaml:"execution_plan_cache_size,omitempty"`
 	// DisableSizeAwarePlanCache forces the execution-plan cache back to count-based eviction
@@ -517,6 +550,11 @@ type EngineExecutionConfiguration struct {
 	// dependency-aware fetch scheduler (component-split, chain-inlined execution trees).
 	// Enabled by default, set to false to fall back to the wave-based organizers.
 	EnableScheduleFetches bool `envDefault:"true" env:"ENGINE_ENABLE_SCHEDULE_FETCHES" yaml:"enable_schedule_fetches"`
+	// EnableGRPCWireEncoding encodes gRPC request messages directly to the protobuf wire format.
+	// This is faster and uses less memory, because the router does not build dynamic protobuf messages.
+	// Enabled by default. Set to false to build request messages with protoreflect.
+	// Use this only as a fallback if a gRPC subgraph receives an incorrect request with wire encoding.
+	EnableGRPCWireEncoding bool `envDefault:"true" env:"ENGINE_ENABLE_GRPC_WIRE_ENCODING" yaml:"enable_grpc_wire_encoding"`
 
 	// Server-side WebSocket handler options (router accepting client connections)
 	WebSocketServerReadTimeout    time.Duration `envDefault:"5s" env:"ENGINE_WEBSOCKET_SERVER_READ_TIMEOUT" yaml:"websocket_server_read_timeout,omitempty"`
@@ -555,12 +593,22 @@ type SecurityConfiguration struct {
 	CostControl                 *CostControl                `yaml:"cost_control" envPrefix:"SECURITY_COST_CONTROL_"`
 	DepthLimit                  *QueryDepthConfiguration    `yaml:"depth_limit"`
 	ParserLimits                ParserLimitsConfiguration   `yaml:"parser_limits"`
+	NormalizationLimits         NormalizationLimits         `yaml:"normalization_limits"`
 	OperationNameLengthLimit    int                         `yaml:"operation_name_length_limit" envDefault:"512" env:"SECURITY_OPERATION_NAME_LENGTH_LIMIT"` // 0 is disabled
 }
 
 type ParserLimitsConfiguration struct {
 	ApproximateDepthLimit int `yaml:"approximate_depth_limit,omitempty" envDefault:"200"` // 0 means disabled
 	TotalFieldsLimit      int `yaml:"total_fields_limit,omitempty" envDefault:"3500"`     // 0 means disabled
+}
+
+type NormalizationLimits struct {
+	// MaxSelections is the maximum number of selections a document may hold while its
+	// fragment spreads are expanded. The count covers the whole document: the selections
+	// as sent, fragment definitions included, plus the copies and inline fragment wrappers
+	// added for every fragment spread. It applies whether or not there is anything to
+	// expand. 0 means disabled.
+	MaxSelections int `yaml:"max_selections,omitempty" envDefault:"10000" env:"SECURITY_NORMALIZATION_LIMITS_MAX_SELECTIONS"`
 }
 
 type QueryDepthConfiguration struct {
@@ -702,6 +750,7 @@ type JWKSConfiguration struct {
 
 	// Common
 	Audiences []string `yaml:"audiences"`
+	Issuers   []string `yaml:"issuers"`
 }
 
 type RefreshUnknownKID struct {
@@ -1020,6 +1069,12 @@ type TLSConfiguration struct {
 	Server     TLSServerConfiguration     `yaml:"server"`
 	Client     HTTPClientTLSConfiguration `yaml:"client"`
 	ClientGRPC GRPCClientTLSConfiguration `yaml:"client_grpc"`
+
+	// Watch reloads router server and HTTP/gRPC subgraph client certificate and key files.
+	// CA bundles and NATS TLS files are not watched.
+	// Open connections keep the material they were established with.
+	Watch         bool          `yaml:"watch,omitempty" envDefault:"false" env:"TLS_WATCH"`
+	WatchInterval time.Duration `yaml:"watch_interval,omitempty" envDefault:"1s" env:"TLS_WATCH_INTERVAL"`
 }
 
 type TLSServerConfiguration struct {
@@ -1103,6 +1158,29 @@ type TLSClientCertConfiguration struct {
 	InsecureSkipCaVerification bool   `yaml:"insecure_skip_ca_verification" envDefault:"false" env:"INSECURE_SKIP_CA_VERIFICATION"`
 }
 
+type GraphQLOverHTTPStatusCodes string
+
+const (
+	// GraphQLOverHTTPStatusCodesLegacy returns 200 for most request errors
+	GraphQLOverHTTPStatusCodesLegacy GraphQLOverHTTPStatusCodes = "legacy"
+	// GraphQLOverHTTPStatusCodesSeptember2026 returns the 4xx status codes of the GraphQL over HTTP spec, September 2026 edition, for request errors
+	GraphQLOverHTTPStatusCodesSeptember2026 GraphQLOverHTTPStatusCodes = "September2026"
+)
+
+// IsValid returns true if the status codes are valid
+func (c GraphQLOverHTTPStatusCodes) IsValid() bool {
+	switch c {
+	case GraphQLOverHTTPStatusCodesLegacy, GraphQLOverHTTPStatusCodesSeptember2026:
+		return true
+	}
+
+	return false
+}
+
+type GraphQLOverHTTPConfiguration struct {
+	StatusCodes GraphQLOverHTTPStatusCodes `yaml:"status_codes" envDefault:"legacy" env:"STATUS_CODES"`
+}
+
 type SubgraphErrorPropagationMode string
 
 const (
@@ -1159,19 +1237,41 @@ type ResponseCacheConfiguration struct {
 
 // ResponseCacheSubgraphConfiguration is what the cache does for a subgraph.
 type ResponseCacheSubgraphConfiguration struct {
-	Enabled     bool          `yaml:"enabled" envDefault:"true" env:"ENABLED"`
-	FallbackTTL time.Duration `yaml:"fallback_ttl" envDefault:"30s" env:"FALLBACK_TTL"`
-	PrivateID   string        `yaml:"private_id,omitempty" env:"PRIVATE_ID"`
+	Enabled     bool           `yaml:"enabled" envDefault:"true" env:"ENABLED"`
+	FallbackTTL *time.Duration `yaml:"fallback_ttl,omitempty" envDefault:"30s" env:"FALLBACK_TTL"`
+	PrivateID   string         `yaml:"private_id,omitempty" env:"PRIVATE_ID"`
 }
 
 type ResponseCacheTagHeaderConfig struct {
 	Enabled   bool   `yaml:"enabled" envDefault:"false" env:"ENABLED"`
 	Name      string `yaml:"name,omitempty" envDefault:"Cache-Tag" env:"NAME"`
 	Delimiter string `yaml:"delimiter,omitempty" envDefault:"," env:"DELIMITER"`
+	// Tiers are the tags the header carries, named like the invalidation
+	// indexes but independent of them.
+	Tiers []string `yaml:"tiers,omitempty" envDefault:"subgraph,type,cache_tag" env:"TIERS"`
 	// MaxBytes caps the header value; tags are packed coarsest first and the
-	// finest that do not fit are left out.
-	MaxBytes int `yaml:"max_bytes,omitempty" envDefault:"16384" env:"MAX_BYTES"`
+	// finest that do not fit are left out, or OnOverflow says otherwise.
+	MaxBytes   int                            `yaml:"max_bytes,omitempty" envDefault:"16384" env:"MAX_BYTES"`
+	OnOverflow ResponseCacheTagHeaderOverflow `yaml:"on_overflow,omitempty" envDefault:"truncate" env:"ON_OVERFLOW"`
 }
+
+// Tier names of ResponseCacheTagHeaderConfig.Tiers.
+const (
+	ResponseCacheTagTierSubgraph = "subgraph"
+	ResponseCacheTagTierType     = "type"
+	ResponseCacheTagTierCacheTag = "cache_tag"
+)
+
+// ResponseCacheTagHeaderOverflow is what happens when tags do not fit max_bytes.
+type ResponseCacheTagHeaderOverflow string
+
+const (
+	// ResponseCacheTagHeaderOverflowTruncate sends the tags that fit.
+	ResponseCacheTagHeaderOverflowTruncate ResponseCacheTagHeaderOverflow = "truncate"
+	// ResponseCacheTagHeaderOverflowPrivate sends no tags and Cache-Control:
+	// private, so no shared cache holds a response it cannot purge.
+	ResponseCacheTagHeaderOverflowPrivate ResponseCacheTagHeaderOverflow = "private"
+)
 
 // ResponseCacheInvalidationConfig selects which secondary indexes are built
 // over cached entries. Each is independent; all off caches entries untagged.
@@ -1301,6 +1401,17 @@ type SplitConfigPollerRules struct {
 	// IgnoredFeatureFlags is the list of feature flag names to skip entirely during polling.
 	// Listed flags are not fetched even when present in the mapper.
 	IgnoredFeatureFlags []string `yaml:"ignored_feature_flags,omitempty" env:"IGNORED_FEATURE_FLAGS"`
+	// FetchRetry controls how a file is fetched again when the CDN response body is truncated.
+	FetchRetry SplitConfigFetchRetry `yaml:"fetch_retry,omitempty" envPrefix:"FETCH_RETRY_"`
+}
+
+type SplitConfigFetchRetry struct {
+	// MaxAttempts is the total number of fetches for a single file, including the first one.
+	MaxAttempts int `yaml:"max_attempts" envDefault:"3" env:"MAX_ATTEMPTS"`
+	// Interval is the base step of the exponential backoff with jitter between attempts.
+	Interval time.Duration `yaml:"interval" envDefault:"100ms" env:"INTERVAL"`
+	// MaxDuration caps the wait between two attempts.
+	MaxDuration time.Duration `yaml:"max_duration" envDefault:"2s" env:"MAX_DURATION"`
 }
 
 type ExecutionConfig struct {
@@ -1349,6 +1460,27 @@ type PersistedOperationsConfig struct {
 	Cache      PersistedOperationsCacheConfig   `yaml:"cache"`
 	Storage    PersistedOperationsStorageConfig `yaml:"storage"`
 	Manifest   PQLManifestConfig                `yaml:"manifest" envPrefix:"MANIFEST_"`
+}
+
+// BackwardsCompatibilityConfiguration restores behavior of older router versions.
+// Each option gives up a guarantee of the current behavior, so enable one only
+// while migrating away from what it supports.
+type BackwardsCompatibilityConfiguration struct {
+	PersistedOperations PersistedOperationsBackwardsCompatibility `yaml:"persisted_operations" envPrefix:"PERSISTED_OPERATIONS_"`
+	VariablesValidation VariablesValidationBackwardsCompatibility `yaml:"variables_validation" envPrefix:"VARIABLES_VALIDATION_"`
+}
+
+type PersistedOperationsBackwardsCompatibility struct {
+	// AllowMismatchedSHA256IDs serves published operations whose ID looks like a
+	// SHA256 hash but isn't the SHA256 of their body, as routers before 0.355.0 did.
+	AllowMismatchedSHA256IDs bool `yaml:"allow_mismatched_sha256_ids" env:"ALLOW_MISMATCHED_SHA256_IDS" envDefault:"false"`
+}
+
+type VariablesValidationBackwardsCompatibility struct {
+	// AllowInt64Values accepts Int variable values in the signed 64-bit range instead of
+	// the signed 32-bit range required by the GraphQL spec, as routers before 0.365.0 did.
+	// Non-integer values are still rejected.
+	AllowInt64Values bool `yaml:"allow_int64_values" env:"ALLOW_INT64_VALUES" envDefault:"false"`
 }
 
 type SafelistConfiguration struct {
@@ -1402,11 +1534,13 @@ type AccessLogsFileOutputConfig struct {
 }
 
 type AccessLogsRouterConfig struct {
+	Filter                string            `yaml:"filter,omitempty" env:"ACCESS_LOGS_ROUTER_FILTER"`
 	Fields                []CustomAttribute `yaml:"fields,omitempty" env:"ACCESS_LOGS_ROUTER_FIELDS"`
 	IgnoreQueryParamsList []string          `yaml:"ignore_query_params_list,omitempty" env:"ACCESS_LOGS_ROUTER_IGNORE_QUERY_PARAMS_LIST" envDefault:"variables"`
 }
 
 type AccessLogsSubgraphsConfig struct {
+	Filter  string            `yaml:"filter,omitempty" env:"ACCESS_LOGS_SUBGRAPH_FILTER"`
 	Enabled bool              `yaml:"enabled" env:"ACCESS_LOGS_SUBGRAPH_ENABLED" envDefault:"false"`
 	Fields  []CustomAttribute `yaml:"fields,omitempty" env:"ACCESS_LOGS_SUBGRAPH_FIELDS"`
 }
@@ -1427,6 +1561,7 @@ type ApolloRouterCompatibilityFlags struct {
 	ReplaceInvalidVarErrors ApolloCompatibilityFlag `yaml:"replace_invalid_var_errors" envPrefix:"APOLLO_ROUTER_COMPATIBILITY_REPLACE_INVALID_VAR_ERRORS_"`
 	SubrequestHTTPError     ApolloCompatibilityFlag `yaml:"subrequest_http_error" envPrefix:"APOLLO_ROUTER_COMPATIBILITY_SUBREQUEST_HTTP_ERROR_"`
 	SkipNullVariablesError  ApolloCompatibilityFlag `yaml:"skip_null_variables_error" envPrefix:"APOLLO_ROUTER_COMPATIBILITY_SKIP_NULL_VARIABLES_ERROR_"`
+	CacheControlAnyPublic   ApolloCompatibilityFlag `yaml:"cache_control_any_public" envPrefix:"APOLLO_ROUTER_COMPATIBILITY_CACHE_CONTROL_ANY_PUBLIC_"`
 }
 
 type ApolloCompatibilityFlag struct {
@@ -1473,8 +1608,11 @@ type MCPConfiguration struct {
 	RouterURL                 string           `yaml:"router_url,omitempty" env:"MCP_ROUTER_URL"`
 	// OmitToolNamePrefix removes the "execute_operation_" prefix from MCP tool names.
 	// When enabled, GetUser becomes get_user. When disabled (default), GetUser becomes execute_operation_get_user.
-	OmitToolNamePrefix bool                  `yaml:"omit_tool_name_prefix" envDefault:"false" env:"MCP_OMIT_TOOL_NAME_PREFIX"`
-	OAuth              MCPOAuthConfiguration `yaml:"oauth,omitempty" envPrefix:"MCP_OAUTH_"`
+	OmitToolNamePrefix bool `yaml:"omit_tool_name_prefix" envDefault:"false" env:"MCP_OMIT_TOOL_NAME_PREFIX"`
+	// OmitToolTitlePrefix removes the MCP operation prefix from the MCP tool title.
+	// When enabled, "Execute operation GetUser" becomes "GetUser".
+	OmitToolTitlePrefix bool                  `yaml:"omit_tool_title_prefix" envDefault:"false" env:"MCP_OMIT_TOOL_TITLE_PREFIX"`
+	OAuth               MCPOAuthConfiguration `yaml:"oauth,omitempty" envPrefix:"MCP_OAUTH_"`
 	// ResourceDocumentation is a URL to a human-readable page describing this MCP resource,
 	// its access policies, and how to get started. Included in RFC 9728 Protected Resource Metadata if set.
 	ResourceDocumentation string `yaml:"resource_documentation,omitempty" env:"MCP_RESOURCE_DOCUMENTATION"`
@@ -1551,6 +1689,9 @@ type MCPOAuthScopesConfiguration struct {
 	// GetSchema specifies scopes required to call the get_schema built-in tool.
 	// Additive to tools_call scopes. Only relevant when expose_schema is true.
 	GetSchema []string `yaml:"get_schema,omitempty" env:"GET_SCHEMA"`
+	// GenerateQuery specifies scopes required to call the generate_query built-in tool.
+	// Additive to tools_call scopes. Only relevant when query generation is enabled.
+	GenerateQuery []string `yaml:"generate_query,omitempty" env:"GENERATE_QUERY"`
 }
 
 type MCPSessionConfig struct {
@@ -1559,6 +1700,10 @@ type MCPSessionConfig struct {
 
 type MCPStorageConfig struct {
 	ProviderID string `yaml:"provider_id,omitempty" env:"MCP_STORAGE_PROVIDER_ID"`
+	// ObjectPath is the path of an operation manifest in the storage provider. When set, the
+	// operations are loaded from the manifest and reloaded when its revision changes.
+	ObjectPath   string        `yaml:"object_path,omitempty" env:"MCP_STORAGE_OBJECT_PATH"`
+	PollInterval time.Duration `yaml:"poll_interval,omitempty" envDefault:"10s" env:"MCP_STORAGE_POLL_INTERVAL"`
 }
 
 type MCPServer struct {
@@ -1635,12 +1780,12 @@ type Config struct {
 	ConnectRPC     ConnectRPCConfiguration `yaml:"connect_rpc,omitempty"`
 	DemoMode       bool                    `yaml:"demo_mode,omitempty" envDefault:"false" env:"DEMO_MODE"`
 
-	Modules        map[string]interface{} `yaml:"modules,omitempty"`
-	Headers        HeaderRules            `yaml:"headers,omitempty"`
-	TrafficShaping TrafficShapingRules    `yaml:"traffic_shaping,omitempty" envPrefix:"TRAFFIC_SHAPING_"`
-	FileUpload     FileUpload             `yaml:"file_upload,omitempty"`
-	AccessLogs     AccessLogsConfig       `yaml:"access_logs,omitempty"`
-	Batching       BatchingConfig         `yaml:"batching,omitempty"`
+	Modules        map[string]any      `yaml:"modules,omitempty"`
+	Headers        HeaderRules         `yaml:"headers,omitempty"`
+	TrafficShaping TrafficShapingRules `yaml:"traffic_shaping,omitempty" envPrefix:"TRAFFIC_SHAPING_"`
+	FileUpload     FileUpload          `yaml:"file_upload,omitempty"`
+	AccessLogs     AccessLogsConfig    `yaml:"access_logs,omitempty"`
+	Batching       BatchingConfig      `yaml:"batching,omitempty"`
 
 	ListenAddr                    string                      `yaml:"listen_addr" envDefault:"localhost:3002" env:"LISTEN_ADDR"`
 	ControlplaneURL               string                      `yaml:"controlplane_url" envDefault:"https://cosmo-cp.wundergraph.com" env:"CONTROLPLANE_URL"`
@@ -1654,7 +1799,7 @@ type Config struct {
 	LogServiceName                string                      `yaml:"log_service_name" envDefault:"@wundergraph/router" env:"LOG_SERVICE_NAME"`
 	ShutdownDelay                 time.Duration               `yaml:"shutdown_delay" envDefault:"60s" env:"SHUTDOWN_DELAY"`
 	GracePeriod                   time.Duration               `yaml:"grace_period" envDefault:"30s" env:"GRACE_PERIOD"`
-	DrainPeriod                   time.Duration               `yaml:"drain_period" envDefault:"0s" env:"DRAIN_PERIOD"`
+	DrainPeriod                   *time.Duration              `yaml:"drain_period,omitempty" env:"DRAIN_PERIOD"`
 	PollInterval                  time.Duration               `yaml:"poll_interval" envDefault:"10s" env:"POLL_INTERVAL"`
 	PollJitter                    time.Duration               `yaml:"poll_jitter" envDefault:"5s" env:"POLL_JITTER"`
 	HealthCheckPath               string                      `yaml:"health_check_path" envDefault:"/health" env:"HEALTH_CHECK_PATH"`
@@ -1696,7 +1841,10 @@ type Config struct {
 	AutomaticPersistedQueries      AutomaticPersistedQueriesConfig `yaml:"automatic_persisted_queries"`
 	ApolloCompatibilityFlags       ApolloCompatibilityFlags        `yaml:"apollo_compatibility_flags"`
 	ApolloRouterCompatibilityFlags ApolloRouterCompatibilityFlags  `yaml:"apollo_router_compatibility_flags"`
+	GraphQLOverHTTP                GraphQLOverHTTPConfiguration    `yaml:"graphql_over_http" envPrefix:"GRAPHQL_OVER_HTTP_"`
 	ClientHeader                   ClientHeader                    `yaml:"client_header"`
+
+	BackwardsCompatibility BackwardsCompatibilityConfiguration `yaml:"backwards_compatibility" envPrefix:"BACKWARDS_COMPATIBILITY_"`
 
 	Plugins PluginsConfiguration `yaml:"plugins" envPrefix:"PLUGINS_"`
 
@@ -1732,6 +1880,15 @@ type LoadResult struct {
 // This function loads the configuration files, apply environment variables and validates them with the json schema
 // In case of loading multiple configuration files, we will do the validation step for every configuration
 // and additionally post merging, since validations like oneOf can be bypassed
+// EffectiveDrainPeriod returns how long the router drains keep-alive connections on a real stop.
+// When drain_period is unset, the drain gets the part of shutdown_delay that grace_period leaves.
+func (c *Config) EffectiveDrainPeriod() time.Duration {
+	if c.DrainPeriod != nil {
+		return *c.DrainPeriod
+	}
+	return max(c.ShutdownDelay-c.GracePeriod, 0)
+}
+
 func LoadConfig(configFilePaths []string) (*LoadResult, error) {
 	cfg := &LoadResult{
 		Config:        Config{},
@@ -1832,6 +1989,18 @@ func LoadConfig(configFilePaths []string) (*LoadResult, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed to unmarshal router config: %w", err)
 		}
+	}
+
+	// The drain runs inside the shutdown delay, so an explicit drain period must leave the grace period
+	// for the actual shutdown. The derived default always fits.
+	if c := cfg.Config; c.DrainPeriod != nil && *c.DrainPeriod > 0 && *c.DrainPeriod+c.GracePeriod > c.ShutdownDelay {
+		return nil, fmt.Errorf("drain_period (%s) + grace_period (%s) must not exceed shutdown_delay (%s)", *c.DrainPeriod, c.GracePeriod, c.ShutdownDelay)
+	}
+
+	// Validate the status codes configuration
+	if statusCodes := cfg.Config.GraphQLOverHTTP.StatusCodes; !statusCodes.IsValid() {
+		return nil, fmt.Errorf("graphql_over_http.status_codes must be %q or %q, got %q",
+			GraphQLOverHTTPStatusCodesLegacy, GraphQLOverHTTPStatusCodesSeptember2026, statusCodes)
 	}
 
 	// Post-process the config

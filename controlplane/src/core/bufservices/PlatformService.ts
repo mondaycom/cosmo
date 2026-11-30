@@ -4,6 +4,7 @@ import type { RouterOptions } from '../routes.js';
 import { getAnalyticsView } from './analytics/getAnalyticsView.js';
 import { getDashboardAnalyticsView } from './analytics/getDashboardAnalyticsView.js';
 import { getFieldUsage } from './analytics/getFieldUsage.js';
+import { getGraphFieldUsage } from './analytics/getGraphFieldUsage.js';
 import { getGraphMetrics } from './analytics/getGraphMetrics.js';
 import { getMetricsErrorRate } from './analytics/getMetricsErrorRate.js';
 import { getOperationContent } from './analytics/getOperationContent.js';
@@ -99,6 +100,10 @@ import { renameNamespace } from './namespace/renameNamespace.js';
 import { createIntegration } from './notification/createIntegration.js';
 import { createOrganizationWebhookConfig } from './notification/createOrganizationWebhookConfig.js';
 import { deleteIntegration } from './notification/deleteIntegration.js';
+import { getAuditLogStreamConfig } from './audit-log-stream/getAuditLogStreamConfig.js';
+import { upsertAuditLogStreamConfig } from './audit-log-stream/upsertAuditLogStreamConfig.js';
+import { deleteAuditLogStreamConfig } from './audit-log-stream/deleteAuditLogStreamConfig.js';
+import { testAuditLogStreamConfig } from './audit-log-stream/testAuditLogStreamConfig.js';
 import { deleteOrganizationWebhookConfig } from './notification/deleteOrganizationWebhookConfig.js';
 import { getOrganizationIntegrations } from './notification/getOrganizationIntegrations.js';
 import { getOrganizationWebhookConfigs } from './notification/getOrganizationWebhookConfigs.js';
@@ -122,6 +127,7 @@ import { getPendingOrganizationMembers } from './organization/getPendingOrganiza
 import { isMemberLimitReached } from './organization/isMemberLimitReached.js';
 import { leaveOrganization } from './organization/leaveOrganization.js';
 import { updateFeatureSettings } from './organization/updateFeatureSettings.js';
+import { acceptFeatureTerms } from './organization/acceptFeatureTerms.js';
 import { updateOrganizationDetails } from './organization/updateOrganizationDetails.js';
 import { whoAmI } from './organization/whoAmI.js';
 import { getClients } from './persisted-operation/getClients.js';
@@ -131,6 +137,16 @@ import { deletePersistedOperation } from './persisted-operation/deletePersistedO
 import { checkPersistedOperationTraffic } from './persisted-operation/check-persisted-operation-traffic.js';
 import { previewDeleteClient } from './persisted-operation/previewDeleteClient.js';
 import { deleteClient } from './persisted-operation/deleteClient.js';
+import { createGraphCollection } from './graph-collection/createGraphCollection.js';
+import { createGraphCollectionOperation } from './graph-collection/createGraphCollectionOperation.js';
+import { deleteGraphCollection } from './graph-collection/deleteGraphCollection.js';
+import { deleteGraphCollectionOperation } from './graph-collection/deleteGraphCollectionOperation.js';
+import { getGraphCollectionOperation } from './graph-collection/getGraphCollectionOperation.js';
+import { getGraphCollections } from './graph-collection/getGraphCollections.js';
+import { renameGraphCollection } from './graph-collection/renameGraphCollection.js';
+import { renameGraphCollectionOperation } from './graph-collection/renameGraphCollectionOperation.js';
+import { shareGraphCollection } from './graph-collection/shareGraphCollection.js';
+import { updateGraphCollectionOperation } from './graph-collection/updateGraphCollectionOperation.js';
 import { createPlaygroundScript } from './playground/createPlaygroundScript.js';
 import { deletePlaygroundScript } from './playground/deletePlaygroundScript.js';
 import { getPlaygroundDefaultHeaders } from './playground/getPlaygroundDefaultHeaders.js';
@@ -453,6 +469,22 @@ export default function (opts: RouterOptions): Partial<ServiceImpl<typeof Platfo
       return deleteIntegration(opts, req, ctx);
     },
 
+    getAuditLogStreamConfig: (req, ctx) => {
+      return getAuditLogStreamConfig(opts, req, ctx);
+    },
+
+    upsertAuditLogStreamConfig: (req, ctx) => {
+      return upsertAuditLogStreamConfig(opts, req, ctx);
+    },
+
+    deleteAuditLogStreamConfig: (req, ctx) => {
+      return deleteAuditLogStreamConfig(opts, req, ctx);
+    },
+
+    testAuditLogStreamConfig: (req, ctx) => {
+      return testAuditLogStreamConfig(opts, req, ctx);
+    },
+
     createOIDCProvider: (req, ctx) => {
       return createOIDCProvider(opts, req, ctx);
     },
@@ -479,6 +511,10 @@ export default function (opts: RouterOptions): Partial<ServiceImpl<typeof Platfo
 
     updateFeatureSettings: (req, ctx) => {
       return updateFeatureSettings(opts, req, ctx);
+    },
+
+    acceptFeatureTerms: (req, ctx) => {
+      return acceptFeatureTerms(opts, req, ctx);
     },
 
     addReadme: (req, ctx) => {
@@ -665,6 +701,10 @@ export default function (opts: RouterOptions): Partial<ServiceImpl<typeof Platfo
       return getFieldUsage(opts, req, ctx);
     },
 
+    getGraphFieldUsage: (req, ctx) => {
+      return getGraphFieldUsage(opts, req, ctx);
+    },
+
     getOperationContent: (req, ctx) => {
       return getOperationContent(opts, req, ctx);
     },
@@ -842,6 +882,36 @@ export default function (opts: RouterOptions): Partial<ServiceImpl<typeof Platfo
       return deletePlaygroundScript(opts, req, ctx);
     },
 
+    getGraphCollections: (req, ctx) => {
+      return getGraphCollections(opts, req, ctx);
+    },
+    getGraphCollectionOperation: (req, ctx) => {
+      return getGraphCollectionOperation(opts, req, ctx);
+    },
+    createGraphCollection: (req, ctx) => {
+      return createGraphCollection(opts, req, ctx);
+    },
+    renameGraphCollection: (req, ctx) => {
+      return renameGraphCollection(opts, req, ctx);
+    },
+    shareGraphCollection: (req, ctx) => {
+      return shareGraphCollection(opts, req, ctx);
+    },
+    deleteGraphCollection: (req, ctx) => {
+      return deleteGraphCollection(opts, req, ctx);
+    },
+    createGraphCollectionOperation: (req, ctx) => {
+      return createGraphCollectionOperation(opts, req, ctx);
+    },
+    updateGraphCollectionOperation: (req, ctx) => {
+      return updateGraphCollectionOperation(opts, req, ctx);
+    },
+    renameGraphCollectionOperation: (req, ctx) => {
+      return renameGraphCollectionOperation(opts, req, ctx);
+    },
+    deleteGraphCollectionOperation: (req, ctx) => {
+      return deleteGraphCollectionOperation(opts, req, ctx);
+    },
     getPlaygroundDefaultHeaders: (req, ctx) => {
       return getPlaygroundDefaultHeaders(opts, req, ctx);
     },

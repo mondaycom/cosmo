@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/wundergraph/graphql-go-tools/v2/pkg/engine/resolve"
 	"go.uber.org/zap"
 )
 
@@ -26,6 +27,10 @@ func (c *testSubscriptionEventConfig) ProviderType() ProviderType {
 
 func (c *testSubscriptionEventConfig) RootFieldName() string {
 	return c.fieldName
+}
+
+func (c *testSubscriptionEventConfig) DeliveryGuaranteeMode() DeliveryGuaranteeMode {
+	return DeliveryGuaranteeModeOff
 }
 
 type receivedHooksArgs struct {
@@ -51,8 +56,8 @@ func TestSubscriptionEventUpdater_Update_NoHooks(t *testing.T) {
 	}
 
 	// Expect calls to Update for each event
-	mockUpdater.On("Update", []byte("test data 1")).Return()
-	mockUpdater.On("Update", []byte("test data 2")).Return()
+	mockUpdater.On("Update", []byte("test data 1"), (*resolve.SubscriptionUpdateMetadata)(nil)).Return()
+	mockUpdater.On("Update", []byte("test data 2"), (*resolve.SubscriptionUpdateMetadata)(nil)).Return()
 
 	updater := NewSubscriptionEventUpdater(
 		config,
@@ -186,9 +191,9 @@ func TestSubscriptionEventUpdater_Update_PassthroughWithNoHooks(t *testing.T) {
 	}
 
 	// With no hooks, Update should call the underlying eventUpdater.Update for each event
-	mockUpdater.On("Update", []byte("event data 1")).Return()
-	mockUpdater.On("Update", []byte("event data 2")).Return()
-	mockUpdater.On("Update", []byte("event data 3")).Return()
+	mockUpdater.On("Update", []byte("event data 1"), (*resolve.SubscriptionUpdateMetadata)(nil)).Return()
+	mockUpdater.On("Update", []byte("event data 2"), (*resolve.SubscriptionUpdateMetadata)(nil)).Return()
+	mockUpdater.On("Update", []byte("event data 3"), (*resolve.SubscriptionUpdateMetadata)(nil)).Return()
 
 	updater := NewSubscriptionEventUpdater(
 		config,
@@ -201,9 +206,9 @@ func TestSubscriptionEventUpdater_Update_PassthroughWithNoHooks(t *testing.T) {
 	updater.Update(events)
 
 	// Verify all events were passed through without modification
-	mockUpdater.AssertCalled(t, "Update", []byte("event data 1"))
-	mockUpdater.AssertCalled(t, "Update", []byte("event data 2"))
-	mockUpdater.AssertCalled(t, "Update", []byte("event data 3"))
+	mockUpdater.AssertCalled(t, "Update", []byte("event data 1"), (*resolve.SubscriptionUpdateMetadata)(nil))
+	mockUpdater.AssertCalled(t, "Update", []byte("event data 2"), (*resolve.SubscriptionUpdateMetadata)(nil))
+	mockUpdater.AssertCalled(t, "Update", []byte("event data 3"), (*resolve.SubscriptionUpdateMetadata)(nil))
 	mockUpdater.AssertNumberOfCalls(t, "Update", 3)
 }
 
@@ -220,8 +225,8 @@ func TestSubscriptionEventUpdater_Update_SkipsNilEvents(t *testing.T) {
 		&testEvent{mutableTestEvent("event data 2")},
 	}
 
-	mockUpdater.On("Update", []byte("event data 1")).Return()
-	mockUpdater.On("Update", []byte("event data 2")).Return()
+	mockUpdater.On("Update", []byte("event data 1"), (*resolve.SubscriptionUpdateMetadata)(nil)).Return()
+	mockUpdater.On("Update", []byte("event data 2"), (*resolve.SubscriptionUpdateMetadata)(nil)).Return()
 
 	updater := NewSubscriptionEventUpdater(
 		config,
@@ -235,8 +240,8 @@ func TestSubscriptionEventUpdater_Update_SkipsNilEvents(t *testing.T) {
 		updater.Update(events)
 	})
 
-	mockUpdater.AssertCalled(t, "Update", []byte("event data 1"))
-	mockUpdater.AssertCalled(t, "Update", []byte("event data 2"))
+	mockUpdater.AssertCalled(t, "Update", []byte("event data 1"), (*resolve.SubscriptionUpdateMetadata)(nil))
+	mockUpdater.AssertCalled(t, "Update", []byte("event data 2"), (*resolve.SubscriptionUpdateMetadata)(nil))
 	mockUpdater.AssertNumberOfCalls(t, "Update", 2)
 }
 

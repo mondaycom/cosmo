@@ -731,6 +731,7 @@ message GetCheckSummaryResponse {
   repeated ProposalSchemaMatch proposalMatches = 14;
   bool isProposalsEnabled = 15;
   repeated FederatedGraphSchemaChange composedSchemaBreakingChanges = 16;
+  bool can_approve_checks = 17;
 }
 
 message GetCheckOperationsRequest {
@@ -762,6 +763,8 @@ message GetCheckOperationsResponse {
   int32 totalOperationsCount = 6;
   bool doAllOperationsHaveIgnoreAllOverride = 7;
   bool doAllOperationsHaveAllTheirChangesMarkedSafe = 8;
+  bool can_approve_checks = 9;
+  bool can_ignore_operations = 10;
 }
 
 message GetOperationContentRequest {
@@ -781,6 +784,7 @@ message GetFederatedGraphChangelogRequest {
   Pagination pagination = 2;
   DateRange dateRange = 3;
   string namespace = 4;
+  optional string featureFlagName = 5;
 }
 
 message FederatedGraphChangelog{
@@ -796,6 +800,9 @@ message FederatedGraphChangelogOutput{
   string schemaVersionId = 2;
   repeated FederatedGraphChangelog changelogs = 3;
   string compositionId = 4;
+  // Empty for changelogs of the base graph composition
+  string featureFlagId = 5;
+  string featureFlagName = 6;
 }
 
 message GetFederatedGraphChangelogResponse {
@@ -1881,6 +1888,7 @@ message CreateOperationOverridesRequest {
   string operation_hash = 3;
   string operation_name = 4;
   repeated OverrideChange changes = 5;
+  optional string check_id = 6;
 }
 
 message CreateOperationOverridesResponse {
@@ -1903,6 +1911,7 @@ message RemoveOperationOverridesRequest {
   string namespace = 2;
   string operation_hash = 3;
   repeated OverrideChange changes = 4;
+  optional string check_id = 5;
 }
 
 message RemoveOperationOverridesResponse {
@@ -1929,6 +1938,7 @@ message GetOperationOverridesResponse {
   Response response = 1;
   repeated OverrideChange changes = 2;
   bool ignore_all = 3;
+  bool can_manage_overrides = 4;
 }
 
 message GetAllOverridesRequest {
@@ -2213,6 +2223,7 @@ enum Feature {
   rbac = 0;
   ai = 1;
   scim = 2;
+  promptToQuery = 3;
 }
 
 message UpdateFeatureSettingsRequest {
@@ -2221,6 +2232,14 @@ message UpdateFeatureSettingsRequest {
 }
 
 message UpdateFeatureSettingsResponse {
+  Response response = 1;
+}
+
+message AcceptFeatureTermsRequest {
+  optional Feature featureId = 1;
+}
+
+message AcceptFeatureTermsResponse {
   Response response = 1;
 }
 
@@ -2368,6 +2387,31 @@ message GetFieldUsageResponse {
   repeated RequestSeriesItem request_series = 2;
   repeated ClientWithOperations clients = 3;
   FieldUsageMeta meta = 4;
+}
+
+message GetGraphFieldUsageRequest {
+  string federatedGraphName = 1;
+  string namespace = 2;
+  optional int32 range = 3; // range in hours, must be positive, 24 when neither range nor dateRange is set
+  optional DateRange dateRange = 4; // takes precedence over range, an invalid dateRange is an error and never falls back to range
+}
+
+message GetGraphFieldUsageResponse {
+  message Subgraph {
+    string subgraphId = 1;
+    string subgraphName = 2;
+    int64 requestCount = 3; // requests this subgraph resolved the field in
+  }
+  message Field {
+    string typeName = 1;
+    string fieldName = 2;
+    int64 requestCount = 3;
+    repeated Subgraph subgraphs = 4; // a request resolved by several subgraphs counts for each of them, deleted or unresolvable subgraphs are left out but stay in requestCount
+  }
+  Response response = 1;
+  repeated Field fields = 2; // only fields that were used in the window, in no defined order
+  optional DateRange dateRange = 3; // the window that was queried, after the analytics retention limit
+  optional int32 analyticsRetentionInDays = 4; // the longest window the organization's plan allows
 }
 
 message CreateNamespaceRequest {
@@ -2726,10 +2770,24 @@ message GetFeatureFlagsInLatestCompositionByFederatedGraphRequest {
   string namespace = 2;
 }
 
+// Feature flags compose independently, so the same feature subgraph can appear once per flag with
+// a different schema_version_id.
+message FeatureSubgraphInFlagComposition {
+  string feature_flag_id = 1;
+  string id = 2;
+  string name = 3;
+  string target_id = 4;
+  // The version that flag's composition used, not the latest published version.
+  string schema_version_id = 5;
+  string routing_url = 6;
+  string subscription_url = 7;
+}
+
 message GetFeatureFlagsInLatestCompositionByFederatedGraphResponse {
   Response response = 1;
   // feature flags that are part of the latest valid composition of the federated graph
   repeated FeatureFlag feature_flags = 2;
+  repeated FeatureSubgraphInFlagComposition feature_subgraphs = 3;
 }
 
 message GetFeatureSubgraphsByFederatedGraphRequest {
@@ -2877,6 +2935,166 @@ message UpdatePlaygroundDefaultHeadersRequest {
 }
 
 message UpdatePlaygroundDefaultHeadersResponse {
+  Response response = 1;
+}
+
+// GraphCollections: saved playground operations grouped into collections that
+// belong to one federated graph. A collection is either private to its creator
+// or team-scoped, meaning visible to everyone with access to the graph.
+message GraphCollection {
+  string id = 1;
+  string name = 2;
+  // Derived server-side from private_to_user_id IS NULL.
+  bool isTeamScoped = 3;
+  string createdByEmail = 4;
+  // Whether the caller may mutate this collection, evaluated server-side so
+  // the frontend never re-implements the permission rules.
+  bool canEdit = 5;
+  string createdAt = 6;
+  string updatedAt = 7;
+  repeated GraphCollectionOperationMeta operations = 8;
+}
+
+message GraphCollectionOperationMeta {
+  string id = 1;
+  // The user-assigned label.
+  string name = 2;
+  string updatedAt = 3;
+  string updatedByEmail = 4;
+}
+
+message GraphCollectionOperation {
+  string id = 1;
+  string collectionId = 2;
+  string name = 3;
+  string query = 4;
+  string variables = 5;
+  // Server-computed. Echo this back as expectedContentHash when saving.
+  string contentHash = 6;
+  string updatedAt = 7;
+  string updatedByEmail = 8;
+}
+
+// Enum value names are global in protobuf, so these carry the message prefix.
+enum GraphCollectionSortBy {
+  GRAPH_COLLECTION_SORT_NAME = 0;
+  GRAPH_COLLECTION_SORT_CREATED_AT = 1;
+}
+
+message GetGraphCollectionsRequest {
+  string federatedGraphName = 1;
+  string namespace = 2;
+  optional GraphCollectionSortBy sortBy = 3;
+}
+
+message GetGraphCollectionsResponse {
+  Response response = 1;
+  repeated GraphCollection collections = 2;
+  bool canCreateTeamCollection = 3;
+}
+
+message GetGraphCollectionOperationRequest {
+  string id = 1;
+  string federatedGraphId = 2;
+  string collectionId = 3;
+}
+
+message GetGraphCollectionOperationResponse {
+  Response response = 1;
+  GraphCollectionOperation operation = 2;
+}
+
+message CreateGraphCollectionRequest {
+  string federatedGraphName = 1;
+  string namespace = 2;
+  string name = 3;
+  bool teamScoped = 4;
+}
+
+message CreateGraphCollectionResponse {
+  Response response = 1;
+  string id = 2;
+}
+
+message RenameGraphCollectionRequest {
+  string id = 1;
+  string name = 2;
+  string federatedGraphId = 3;
+}
+
+message RenameGraphCollectionResponse {
+  Response response = 1;
+}
+
+// Promotes a private collection to team scope. Irreversible: there is no RPC
+// that returns a team collection to private.
+message ShareGraphCollectionRequest {
+  string id = 1;
+  string federatedGraphId = 2;
+}
+
+message ShareGraphCollectionResponse {
+  Response response = 1;
+}
+
+message DeleteGraphCollectionRequest {
+  string id = 1;
+  string federatedGraphId = 2;
+}
+
+message DeleteGraphCollectionResponse {
+  Response response = 1;
+}
+
+message CreateGraphCollectionOperationRequest {
+  string collectionId = 1;
+  string name = 2;
+  string query = 3;
+  string variables = 4;
+  string federatedGraphId = 5;
+}
+
+message CreateGraphCollectionOperationResponse {
+  Response response = 1;
+  string id = 2;
+  string contentHash = 3;
+}
+
+message UpdateGraphCollectionOperationRequest {
+  string id = 1;
+  string query = 2;
+  string variables = 3;
+  // The content hash the caller loaded. The write is rejected with
+  // ERR_CONFLICT when the stored hash no longer matches, rather than silently
+  // overwriting whoever saved in the meantime.
+  string expectedContentHash = 4;
+  string federatedGraphId = 5;
+  string collectionId = 6;
+}
+
+message UpdateGraphCollectionOperationResponse {
+  Response response = 1;
+  string contentHash = 2;
+}
+
+message RenameGraphCollectionOperationRequest {
+  string id = 1;
+  string name = 2;
+  string federatedGraphId = 3;
+  string collectionId = 4;
+}
+
+message RenameGraphCollectionOperationResponse {
+  Response response = 1;
+}
+
+message DeleteGraphCollectionOperationRequest {
+  string id = 1;
+  string federatedGraphId = 2;
+  string collectionId = 3;
+}
+
+message DeleteGraphCollectionOperationResponse {
   Response response = 1;
 }
 
@@ -3183,6 +3401,7 @@ message GetProposalsByFederatedGraphRequest {
   string endDate = 4;
   int32 limit = 5;
   int32 offset = 6;
+  optional string proposalName = 7;
 }
 
 message GetProposalsByFederatedGraphResponse {
@@ -3558,6 +3777,53 @@ message FinishOnboardingResponse {
   string finishedAt = 3;
 }
 
+message AuditLogStreamConfig {
+  // Splunk HTTP Event Collector URL, e.g. https://splunk.example.com:8088
+  string endpoint = 1;
+  // Last four characters of the HEC token. The full token is never returned.
+  string token_suffix = 2;
+  optional string index = 3;
+  optional string source = 4;
+  string sourcetype = 5;
+  bool enabled = 6;
+  optional string last_success_at = 7;
+  optional string last_error = 8;
+  optional string last_error_at = 9;
+}
+
+message GetAuditLogStreamConfigRequest {}
+
+message GetAuditLogStreamConfigResponse {
+  Response response = 1;
+  optional AuditLogStreamConfig config = 2;
+}
+
+message UpsertAuditLogStreamConfigRequest {
+  string endpoint = 1;
+  // Required when creating. When updating, leave empty to keep the stored token.
+  optional string token = 2;
+  optional string index = 3;
+  optional string source = 4;
+  optional string sourcetype = 5;
+  bool enabled = 6;
+}
+
+message UpsertAuditLogStreamConfigResponse {
+  Response response = 1;
+}
+
+message DeleteAuditLogStreamConfigRequest {}
+
+message DeleteAuditLogStreamConfigResponse {
+  Response response = 1;
+}
+
+message TestAuditLogStreamConfigRequest {}
+
+message TestAuditLogStreamConfigResponse {
+  Response response = 1;
+}
+
 service PlatformService {
   // PlaygroundScripts
   rpc CreatePlaygroundScript(CreatePlaygroundScriptRequest) returns (CreatePlaygroundScriptResponse) {}
@@ -3568,6 +3834,18 @@ service PlatformService {
   // Playground default headers
   rpc GetPlaygroundDefaultHeaders(GetPlaygroundDefaultHeadersRequest) returns (GetPlaygroundDefaultHeadersResponse) {}
   rpc UpdatePlaygroundDefaultHeaders(UpdatePlaygroundDefaultHeadersRequest) returns (UpdatePlaygroundDefaultHeadersResponse) {}
+
+  // GraphCollections
+  rpc GetGraphCollections(GetGraphCollectionsRequest) returns (GetGraphCollectionsResponse) {}
+  rpc GetGraphCollectionOperation(GetGraphCollectionOperationRequest) returns (GetGraphCollectionOperationResponse) {}
+  rpc CreateGraphCollection(CreateGraphCollectionRequest) returns (CreateGraphCollectionResponse) {}
+  rpc RenameGraphCollection(RenameGraphCollectionRequest) returns (RenameGraphCollectionResponse) {}
+  rpc ShareGraphCollection(ShareGraphCollectionRequest) returns (ShareGraphCollectionResponse) {}
+  rpc DeleteGraphCollection(DeleteGraphCollectionRequest) returns (DeleteGraphCollectionResponse) {}
+  rpc CreateGraphCollectionOperation(CreateGraphCollectionOperationRequest) returns (CreateGraphCollectionOperationResponse) {}
+  rpc UpdateGraphCollectionOperation(UpdateGraphCollectionOperationRequest) returns (UpdateGraphCollectionOperationResponse) {}
+  rpc RenameGraphCollectionOperation(RenameGraphCollectionOperationRequest) returns (RenameGraphCollectionOperationResponse) {}
+  rpc DeleteGraphCollectionOperation(DeleteGraphCollectionOperationRequest) returns (DeleteGraphCollectionOperationResponse) {}
 
   // Namespaces
   rpc CreateNamespace(CreateNamespaceRequest) returns (CreateNamespaceResponse) {}
@@ -3770,6 +4048,15 @@ service PlatformService {
   // DeleteIntegration deletes an organization web integration hook
   rpc DeleteIntegration(DeleteIntegrationRequest) returns (DeleteIntegrationResponse) {}
 
+  // GetAuditLogStreamConfig returns the organization's audit log stream (Splunk HEC) configuration
+  rpc GetAuditLogStreamConfig(GetAuditLogStreamConfigRequest) returns (GetAuditLogStreamConfigResponse) {}
+  // UpsertAuditLogStreamConfig creates or updates the organization's audit log stream configuration
+  rpc UpsertAuditLogStreamConfig(UpsertAuditLogStreamConfigRequest) returns (UpsertAuditLogStreamConfigResponse) {}
+  // DeleteAuditLogStreamConfig removes the organization's audit log stream configuration
+  rpc DeleteAuditLogStreamConfig(DeleteAuditLogStreamConfigRequest) returns (DeleteAuditLogStreamConfigResponse) {}
+  // TestAuditLogStreamConfig sends a single test event to the configured collector
+  rpc TestAuditLogStreamConfig(TestAuditLogStreamConfigRequest) returns (TestAuditLogStreamConfigResponse) {}
+
   // DeleteUser deletes the user
   rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse) {}
   // DeleteOrganization deletes an organization
@@ -3818,8 +4105,10 @@ service PlatformService {
   rpc GetChangelogBySchemaVersion(GetChangelogBySchemaVersionRequest) returns (GetChangelogBySchemaVersionResponse) {}
   // GetUserAccessibleResources returns all the federated and subgraphs where the user has write permissions
   rpc GetUserAccessibleResources(GetUserAccessibleResourcesRequest) returns (GetUserAccessibleResourcesResponse) {}
-  // UpdateFeatureSettings updates the setinngs of features(ai, rbac, scim) of the organization
+  // UpdateFeatureSettings updates the settings of features of the organization
   rpc UpdateFeatureSettings(UpdateFeatureSettingsRequest) returns (UpdateFeatureSettingsResponse) {}
+  // AcceptFeatureTerms accepts the terms for an organization feature
+  rpc AcceptFeatureTerms(AcceptFeatureTermsRequest) returns (AcceptFeatureTermsResponse) {}
   // GetSubgraphMembers gets all the members of the subgraph
   rpc GetSubgraphMembers(GetSubgraphMembersRequest) returns (GetSubgraphMembersResponse) {}
   // AddReadme adds a readme of a target, can be a subgraph or a federated graph
@@ -3864,6 +4153,10 @@ service PlatformService {
   }
 
   rpc GetFieldUsage(GetFieldUsageRequest) returns (GetFieldUsageResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  rpc GetGraphFieldUsage(GetGraphFieldUsageRequest) returns (GetGraphFieldUsageResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 

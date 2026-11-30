@@ -4,6 +4,58 @@ Binaries are attached to the github release otherwise all images can be found [h
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.166.0](https://github.com/wundergraph/cosmo/compare/@wundergraph/cosmo-connect@0.165.0...@wundergraph/cosmo-connect@0.166.0) (2026-11-24)
+
+### Features
+
+* add subgraph-scoped check approver role ([#3532](https://github.com/wundergraph/cosmo/issues/3532)) ([9d9009a](https://github.com/wundergraph/cosmo/commit/9d9009a3a39289960d04d48dda3824a006092dcd)) (@JivusAyrus)
+
+## [0.165.0](https://github.com/wundergraph/cosmo/compare/@wundergraph/cosmo-connect@0.164.0...@wundergraph/cosmo-connect@0.165.0) (2026-11-18)
+
+### Features
+
+* **controlplane:** stream audit logs to Splunk HEC ([#3539](https://github.com/wundergraph/cosmo/issues/3539)) ([51d4eed](https://github.com/wundergraph/cosmo/commit/51d4eedcf52ea67405eba9d617ceca61cfaa787b)) (@gausie)
+
+## [0.164.0](https://github.com/wundergraph/cosmo/compare/@wundergraph/cosmo-connect@0.163.0...@wundergraph/cosmo-connect@0.164.0) (2026-11-13)
+
+### Features
+
+* **controlplane:** add deliveryGuarantees to proto and controlplane ([#3434](https://github.com/wundergraph/cosmo/issues/3434)) ([5a5f8c3](https://github.com/wundergraph/cosmo/commit/5a5f8c3f157dd2cce655705908647045112cee92)) (@dkorittki)
+
+## [0.163.0](https://github.com/wundergraph/cosmo/compare/@wundergraph/cosmo-connect@0.162.0...@wundergraph/cosmo-connect@0.163.0) (2026-10-29)
+
+### Features
+
+* **controlplane:** add GetGraphFieldUsage rpc for per-field request counts of a graph ([#3351](https://github.com/wundergraph/cosmo/issues/3351)) ([01f68b7](https://github.com/wundergraph/cosmo/commit/01f68b7068774876e6eaf47336436044cba031e1)) (@iliya-i)
+
+## [0.162.0](https://github.com/wundergraph/cosmo/compare/@wundergraph/cosmo-connect@0.161.0...@wundergraph/cosmo-connect@0.162.0) (2026-10-27)
+
+### Features
+
+* add operation collections to the studio playground ([#3358](https://github.com/wundergraph/cosmo/issues/3358)) ([f146c7a](https://github.com/wundergraph/cosmo/commit/f146c7ac1eb5bdb47da094a8621d4548ed4b3002)) (@JivusAyrus)
+
+## [0.161.0](https://github.com/wundergraph/cosmo/compare/@wundergraph/cosmo-connect@0.160.0...@wundergraph/cosmo-connect@0.161.0) (2026-10-22)
+
+### Features
+
+* show feature subgraphs in playground and schema dropdowns ([#3196](https://github.com/wundergraph/cosmo/issues/3196)) ([1a0e5af](https://github.com/wundergraph/cosmo/commit/1a0e5af27cd00feee557918cbafd7a4132826e6b)) (@gausie)
+
+### Bug Fixes
+
+* show feature flag changelogs separately from the base graph in studio ([#3397](https://github.com/wundergraph/cosmo/issues/3397)) ([a860f6c](https://github.com/wundergraph/cosmo/commit/a860f6c6bac07235ac23e5bc7c0ddb21fa2ab270)) (@JivusAyrus)
+
+## [0.160.0](https://github.com/wundergraph/cosmo/compare/@wundergraph/cosmo-connect@0.159.0...@wundergraph/cosmo-connect@0.160.0) (2026-10-14)
+
+### Features
+
+* add proposal status command ([#3164](https://github.com/wundergraph/cosmo/issues/3164)) ([02589dd](https://github.com/wundergraph/cosmo/commit/02589dd0c2f8bd18fa91eebc81d3c8da8b931ac1)) (@alepane21)
+
+## [0.159.0](https://github.com/wundergraph/cosmo/compare/@wundergraph/cosmo-connect@0.158.0...@wundergraph/cosmo-connect@0.159.0) (2026-10-06)
+
+### Features
+
+* implement ptq rpc and index schemas ([#3138](https://github.com/wundergraph/cosmo/issues/3138)) ([0cfafef](https://github.com/wundergraph/cosmo/commit/0cfafef170f9c8d45a8a66afbb10cb4d72fc5971)) (@wilsonrivera)
+
 # [0.158.0](https://github.com/wundergraph/cosmo/compare/@wundergraph/cosmo-connect@0.157.2...@wundergraph/cosmo-connect@0.158.0) (2026-09-14)
 
 ### Features

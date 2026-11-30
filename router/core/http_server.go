@@ -53,9 +53,18 @@ type server struct {
 	baseURL     string
 	listener    net.Listener // Pre-bound listener for synchronous port check
 	// draining makes every response carry "Connection: close" so clients retire their
-	// keep-alive connections before the server shuts down. See StartDraining.
+	// keep-alive connections before the server shuts down. See drain.
 	draining atomic.Bool
+	// openConns counts the client connections the HTTP server still owns (not closed or hijacked).
+	openConns atomic.Int64
+	// drained is closed once the server is draining and no client connections are left.
+	drained     chan struct{}
+	drainedOnce sync.Once
 }
+
+// defaultServerReadTimeout is used when no read timeout is configured, e.g. when the router traffic
+// configuration is built programmatically without one.
+const defaultServerReadTimeout = 60 * time.Second
 
 type httpServerOptions struct {
 	addr               string
@@ -64,6 +73,10 @@ type httpServerOptions struct {
 	healthcheck        health.Checker
 	baseURL            string
 	maxHeaderBytes     int
+	readTimeout        time.Duration
+	readHeaderTimeout  time.Duration
+	idleTimeout        time.Duration
+	writeTimeout       time.Duration
 	livenessCheckPath  string
 	readinessCheckPath string
 	healthCheckPath    string
@@ -78,12 +91,22 @@ func newServer(opts *httpServerOptions) (*server, error) {
 		return nil, fmt.Errorf("failed to bind to address %s: %w", opts.addr, err)
 	}
 
+	readTimeout := opts.readTimeout
+	if readTimeout <= 0 {
+		readTimeout = defaultServerReadTimeout
+	}
+
 	httpServer := &http.Server{
 		Addr:        opts.addr,
-		ReadTimeout: 60 * time.Second,
-		// Disable write timeout to keep the connection open until the client closes it
+		ReadTimeout: readTimeout,
+		// Zero values fall back to ReadTimeout in net/http.
+		// ReadHeaderTimeout is ignored by the HTTP/2 server, so it only limits slow header reads on HTTP/1.
+		// On HTTP/2, IdleTimeout closes connections with slow headers unless another stream is still open.
+		ReadHeaderTimeout: max(opts.readHeaderTimeout, 0),
+		IdleTimeout:       max(opts.idleTimeout, 0),
+		// The write timeout is disabled by default to keep the connection open until the client closes it.
 		// This is required for SSE (Server-Sent-Events) subscriptions to work correctly
-		WriteTimeout:   0,
+		WriteTimeout:   max(opts.writeTimeout, 0),
 		ErrorLog:       zap.NewStdLog(opts.logger),
 		TLSConfig:      opts.tlsServerConfig,
 		MaxHeaderBytes: opts.maxHeaderBytes,
@@ -102,6 +125,7 @@ func newServer(opts *httpServerOptions) (*server, error) {
 		healthcheck: opts.healthcheck,
 		baseURL:     opts.baseURL,
 		listener:    listener, // Store the pre-bound listener
+		drained:     make(chan struct{}),
 	}
 
 	// Store the initial state with health check mux (graphServer nil until first config)
@@ -109,6 +133,20 @@ func newServer(opts *httpServerOptions) (*server, error) {
 		mux:         httpRouter,
 		graphServer: nil,
 	})
+
+	httpServer.ConnState = func(_ net.Conn, state http.ConnState) {
+		switch state {
+		case http.StateNew:
+			n.openConns.Add(1)
+		case http.StateClosed, http.StateHijacked:
+			remaining := n.openConns.Add(-1)
+			// Only relevant while draining. drain stores draining before reading openConns, and we
+			// decrement before reading draining, so one of the two sides always closes drained.
+			if remaining == 0 && n.draining.Load() {
+				n.markDrained()
+			}
+		}
+	}
 
 	httpServer.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Lock-free hot path: single atomic load gets both mux and graphServer.
@@ -125,16 +163,34 @@ func newServer(opts *httpServerOptions) (*server, error) {
 	return n, nil
 }
 
-// StartDraining makes every subsequent response carry "Connection: close", so clients close
-// their pooled connections. Unlike http.Server.SetKeepAlivesEnabled(false) it does not close
-// idle connections, which would race the client's next write. It is not reversible.
-func (s *server) StartDraining() {
+// drain marks the server as not ready and makes every subsequent response carry
+// "Connection: close", so clients retire their pooled connections themselves. Unlike
+// http.Server.SetKeepAlivesEnabled(false) it does not close idle connections, which would race
+// the client's next write. It blocks until all client connections are closed, period has elapsed
+// or ctx is done. Draining is not reversible.
+func (s *server) drain(ctx context.Context, period time.Duration) {
+	// Store draining before reading openConns, see ConnState in newServer.
 	s.draining.Store(true)
+	s.healthcheck.SetReady(false)
+
+	// If there are no open connections, we can mark the server as drained immediately.
+	// Otherwise, we wait for the httpServer.ConnState callback to mark the server as drained.
+	if s.openConns.Load() == 0 {
+		s.markDrained()
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, period)
+	defer cancel()
+
+	select {
+	case <-ctx.Done():
+	case <-s.drained:
+	}
 }
 
-// IsDraining reports whether StartDraining was called.
-func (s *server) IsDraining() bool {
-	return s.draining.Load()
+// markDrained closes drained exactly once.
+func (s *server) markDrained() {
+	s.drainedOnce.Do(func() { close(s.drained) })
 }
 
 func (s *server) HealthChecks() health.Checker {

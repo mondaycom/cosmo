@@ -8,28 +8,29 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
-	graphqlmetricsv1 "github.com/wundergraph/cosmo/router/gen/proto/wg/cosmo/graphqlmetrics/v1"
-	"github.com/wundergraph/cosmo/router/pkg/config"
-	"github.com/wundergraph/cosmo/router/pkg/graphqlschemausage"
-	"github.com/wundergraph/cosmo/router/pkg/mondaytweaks"
-	"github.com/wundergraph/cosmo/router/pkg/slowplancache"
 	"github.com/wundergraph/graphql-go-tools/v2/pkg/ast"
 	"github.com/wundergraph/graphql-go-tools/v2/pkg/astparser"
 	"github.com/wundergraph/graphql-go-tools/v2/pkg/engine/plan"
 	"github.com/wundergraph/graphql-go-tools/v2/pkg/engine/postprocess"
 	"github.com/wundergraph/graphql-go-tools/v2/pkg/engine/resolve"
 
+	graphqlmetricsv1 "github.com/wundergraph/cosmo/router/gen/proto/wg/cosmo/graphqlmetrics/v1"
+	"github.com/wundergraph/cosmo/router/pkg/config"
+	"github.com/wundergraph/cosmo/router/pkg/graphqlschemausage"
+	"github.com/wundergraph/cosmo/router/pkg/mondaytweaks"
+	"github.com/wundergraph/cosmo/router/pkg/slowplancache"
 )
 
 type planWithMetaData struct {
-	preparedPlan       plan.Plan
-	operationDocument  *ast.Document
-	typeFieldUsageInfo []*graphqlschemausage.TypeFieldUsageInfo
+	preparedPlan                      plan.Plan
+	operationDocument, schemaDocument *ast.Document
+	typeFieldUsageInfo                []*graphqlschemausage.TypeFieldUsageInfo
 	argumentUsageInfo                 []*graphqlmetricsv1.ArgumentUsageInfo
 	content                           string
 	operationName                     string
 	planningDuration                  time.Duration
 }
+
 
 // planCacheCostNodeBytes and planCacheCostUsageBytes approximate the average retained heap
 // of a single AST structural element and a single usage-info entry. Ristretto cost is
@@ -54,11 +55,7 @@ const (
 
 // estimatePlanCacheCost approximates the retained heap of a cached plan entry so the
 // size-aware Ristretto config (mondaytweaks.SizeAwarePlanCache) evicts by memory footprint
-// instead of by entry count. It keys off operationDocument, which is always populated (the
-// content string is only set when the slow-plan cache is enabled), summing the raw operation
-// bytes and the lengths of the operation-side AST slices — both of which scale with operation
-// complexity and therefore with the size of the prepared plan tree the entry retains. The
-// estimate is intentionally an O(number-of-slices) field read, not a deep walk.
+// instead of by entry count.
 func estimatePlanCacheCost(p *planWithMetaData) int64 {
 	if p == nil {
 		return 1
@@ -136,17 +133,12 @@ func countResponseFields(node resolve.Node) int {
 }
 
 // sizeAwarePlanCacheEnabled reports whether the execution-plan cache should evict by estimated
-// retained heap (mondaytweaks.SizeAwarePlanCache) for this engine configuration. The per-config
-// DisableSizeAwarePlanCache override forces count-based eviction (tests, or a targeted
-// per-router rollback) without mutating the global flag, which matters under -race.
+// retained heap for this engine configuration.
 func sizeAwarePlanCacheEnabled(cfg config.EngineExecutionConfiguration) bool {
 	return mondaytweaks.SizeAwarePlanCache.Load() && !cfg.DisableSizeAwarePlanCache
 }
 
-// planCacheCost returns the Ristretto cost for a plan-cache entry: the size-aware estimate
-// when size-aware eviction is enabled for this planner, or the historical unit cost of 1. The
-// MaxCost configured in buildOperationCaches must use the same decision so cost and budget
-// agree.
+// planCacheCost returns the Ristretto cost for a plan-cache entry.
 func (op *OperationPlanner) planCacheCost(p *planWithMetaData) int64 {
 	if op.sizeAwarePlanCache {
 		return estimatePlanCacheCost(p)
@@ -165,10 +157,7 @@ type OperationPlanner struct {
 	// This is used in tests to simulate slow queries.
 	planningDurationOverride func(content string) time.Duration
 
-	// sizeAwarePlanCache mirrors the plan cache's eviction mode: when true, plan-cache Set
-	// costs are the estimated retained heap (matching the byte budget MaxCost); when false,
-	// the historical unit cost of 1 (count-based). Kept per-planner so it agrees with the
-	// cache built for the same engine configuration.
+	// sizeAwarePlanCache mirrors the plan cache's eviction mode.
 	sizeAwarePlanCache bool
 }
 
@@ -241,6 +230,7 @@ func (p *OperationPlanner) planOperation(content string, name string, includeQue
 	return &planWithMetaData{
 		preparedPlan:      preparedPlan,
 		operationDocument: &doc,
+		schemaDocument:    p.executor.RouterSchema,
 	}, nil
 }
 
@@ -321,7 +311,7 @@ func (p *OperationPlanner) plan(opContext *operationContext, options PlanOptions
 		// prepare a new plan using single flight
 		// this ensures that we only prepare the plan once for this operation ID
 		operationIDStr := strconv.FormatUint(operationID, 10)
-		sharedPreparedPlan, err, _ := p.sf.Do(operationIDStr, func() (interface{}, error) {
+		sharedPreparedPlan, err, _ := p.sf.Do(operationIDStr, func() (any, error) {
 			start := time.Now()
 			prepared, err := p.preparePlan(opContext, operationPlannerOpts{operationContent: p.slowPlanCache != nil})
 			if err != nil {

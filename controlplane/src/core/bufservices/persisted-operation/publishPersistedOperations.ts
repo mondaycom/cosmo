@@ -13,7 +13,8 @@ import {
   type PublishedOperation,
 } from '@wundergraph/cosmo-connect/dist/platform/v1/platform_pb';
 
-import { buildASTSchema as graphQLBuildASTSchema, DocumentNode, parse, validate } from 'graphql';
+import { DocumentNode, GraphQLDirective, GraphQLSchema, parse, validate, buildSchema } from 'graphql';
+import { GraphQLDeferDirective } from '@graphql-tools/utils';
 import { PlainMessage, PublishedOperationData, UpdatedPersistedOperation } from '../../../types/index.js';
 import { FederatedGraphRepository } from '../../repositories/FederatedGraphRepository.js';
 import { DefaultNamespace } from '../../repositories/NamespaceRepository.js';
@@ -22,12 +23,33 @@ import { OrganizationRepository } from '../../repositories/OrganizationRepositor
 import type { RouterOptions } from '../../routes.js';
 import { enrichLogger, extractOperationNames, getLogger, handleError } from '../../util.js';
 import { UnauthorizedError } from '../../errors/errors.js';
-import { createBlobStoragePath } from './utils.js';
+import { createBlobStoragePath, formatPersistedOperationIdForError, isValidPersistedOperationId } from './utils.js';
 
 const MAX_PERSISTED_OPERATIONS = 100;
 const PARALLEL_PERSISTED_OPERATIONS_LIMIT = 25;
 // Fallback used when no `persisted-operations` limit is configured for the organization's plan.
 const DEFAULT_MAX_MANIFEST_OPERATIONS = 3000;
+
+/**
+ * Adds directives to a schema if they are not already present.
+ * @param schema - The schema to add directives to.
+ * @param directives - The directives to add to the schema.
+ * @returns A new schema with the directives added.
+ */
+function withDirectives(schema: GraphQLSchema, directives: ReadonlyArray<GraphQLDirective>): GraphQLSchema {
+  const config = schema.toConfig();
+  const newDirectives = [...config.directives];
+
+  for (const directive of directives) {
+    if (schema.getDirective(directive.name)) {
+      continue;
+    }
+
+    newDirectives.push(directive);
+  }
+
+  return new GraphQLSchema({ ...config, directives: newDirectives });
+}
 
 export function publishPersistedOperations(
   opts: RouterOptions,
@@ -61,6 +83,18 @@ export function publishPersistedOperations(
         },
         operations: [],
       };
+    }
+
+    for (const [index, operation] of req.operations.entries()) {
+      if (!isValidPersistedOperationId(operation.id)) {
+        return {
+          response: {
+            code: EnumStatusCode.ERR,
+            details: `Invalid operation ID ${formatPersistedOperationIdForError(operation.id)} at index ${index}: must contain 1–250 printable ASCII characters, excluding forward slash and backslash`,
+          },
+          operations: [],
+        };
+      }
     }
 
     const userId = authContext.userId;
@@ -124,8 +158,12 @@ export function publishPersistedOperations(
         operations: [],
       };
     }
-    const graphAST = parse(schema.schema);
-    const graphSchema = graphQLBuildASTSchema(graphAST);
+    /*
+     * `@defer` is intended to be a native GraphQL directive, but it is not yet in the spec.
+     * It is already part of the router prelude.
+     * Add the `@defer` definition here so that `@defer` is validated correctly until it is part of the spec.
+     */
+    const graphSchema = withDirectives(buildSchema(schema.clientSchema ?? schema.schema), [GraphQLDeferDirective]);
     for (const operation of req.operations) {
       const contents = operation.contents;
       let opAST: DocumentNode;

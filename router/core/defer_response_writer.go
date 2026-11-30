@@ -16,36 +16,28 @@ type HttpDeferWriter struct {
 	writer  io.Writer
 	flusher http.Flusher
 	buf     *bytes.Buffer
+	started bool
 }
 
 var _ resolve.DeferResponseWriter = (*HttpDeferWriter)(nil)
 
 const (
-	// deferPartHeader prefixes every @defer payload as a multipart/mixed part.
-	// Unlike subscriptions, the payload is raw JSON (not wrapped in a `payload`
-	// field):
-	//   --graphql\r\n
-	//   Content-Type: application/json\r\n
-	//   \r\n
-	deferPartHeader = "--" + multipartBoundary + "\r\nContent-Type: " + jsonContent + "\r\n\r\n"
-	// deferPartTrailer separates a part from the next boundary (or the closing
-	// boundary written by Complete).
-	deferPartTrailer = "\r\n\r\n"
-	// deferCloseBoundary terminates the multipart/mixed stream.
-	deferCloseBoundary = "--" + multipartBoundary + "--"
+	// CRLF follows each boundary so readers can tell a part boundary from the close.
+	deferNextPartHeader  = "Content-Type: " + jsonContent + "\r\n\r\n"
+	deferFirstPartHeader = "--" + multipartBoundary + "\r\n" + deferNextPartHeader
+	deferPartBoundary    = multipartStart + "\r\n"
+	deferCloseLine       = "--" + multipartBoundary + "--"
 )
 
-func (f *HttpDeferWriter) Complete() {
-	if f.ctx.Err() != nil {
-		return
-	}
+// Complete only satisfies resolve.DeferResponseWriter; Flush owns all output.
+// Flush(true) closes a successful response, and an execution that stops before
+// it must remain an incomplete stream, so there is nothing left to write here.
+func (f *HttpDeferWriter) Complete() {}
 
-	// Each part written by Flush already ends with deferPartTrailer, so the
-	// closing boundary follows directly.
-	_, _ = io.WriteString(f.writer, deferCloseBoundary)
-
-	// Flush before closing the writer to ensure all data is sent
-	f.flusher.Flush()
+// Committed reports whether a part has reached the client. After that the
+// response is a multipart stream, so a later error cannot become an error response.
+func (f *HttpDeferWriter) Committed() bool {
+	return f.started
 }
 
 func (f *HttpDeferWriter) Write(p []byte) (n int, err error) {
@@ -56,7 +48,7 @@ func (f *HttpDeferWriter) Write(p []byte) (n int, err error) {
 	return f.buf.Write(p)
 }
 
-func (f *HttpDeferWriter) Flush() (err error) {
+func (f *HttpDeferWriter) Flush(final bool) (err error) {
 	if err = f.ctx.Err(); err != nil {
 		return err
 	}
@@ -67,17 +59,25 @@ func (f *HttpDeferWriter) Flush() (err error) {
 	resp := bytes.TrimRight(f.buf.Bytes(), "\n")
 	f.buf.Reset()
 
-	// Write the part directly to the underlying writer rather than assembling a
-	// new buffer: the header/trailer are tiny constants and the (potentially
-	// large) JSON payload is written without copying. The net/http response is
-	// buffered, so these writes coalesce into a single chunk on Flush.
-	if _, err = io.WriteString(f.writer, deferPartHeader); err != nil {
+	header := deferNextPartHeader
+	if !f.started {
+		header = deferFirstPartHeader
+		f.started = true
+	}
+	if _, err = io.WriteString(f.writer, header); err != nil {
 		return err
 	}
 	if _, err = f.writer.Write(resp); err != nil {
 		return err
 	}
-	if _, err = io.WriteString(f.writer, deferPartTrailer); err != nil {
+	// End each part immediately so clients can consume it without waiting for
+	// the next payload. A final payload closes the stream instead of opening
+	// another part, including an initial result with no surviving defers.
+	boundary := deferPartBoundary
+	if final {
+		boundary = "\r\n" + deferCloseLine
+	}
+	if _, err = io.WriteString(f.writer, boundary); err != nil {
 		return err
 	}
 
@@ -155,7 +155,7 @@ func deferAccept(r *http.Request) (deferAcceptVerdict, string) {
 		wildcard    bool
 		unsupported string
 	)
-	for _, element := range strings.Split(acceptHeader, ",") {
+	for element := range strings.SplitSeq(acceptHeader, ",") {
 		mediaType, params, err := mime.ParseMediaType(element)
 		if err != nil {
 			continue

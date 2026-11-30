@@ -1,7 +1,6 @@
 // Package mondaytweaks defines runtime-configurable feature flags for monday.com-specific
 // behavioural overrides in the cosmo router. Keep only non-memory-leak behavior
-// and performance toggles here; memory-reload cleanup notes live in
-// `wiki/reference/cosmo-router-reload-memory-benchmark-tooling`.
+// and performance toggles here.
 //
 // All flags are backed by sync/atomic so they are safe to read from concurrent
 // request-handling goroutines and to write from the ignite provisioning goroutine.
@@ -14,10 +13,6 @@ import "sync/atomic"
 var (
 	// DisableUpstreamSubscriptionPingWhenClientWebSocketDisabled sets PingInterval=0 on
 	// upstream subscription clients when client-facing websocket is disabled.
-	// Re-enabled: client-facing websockets are disabled in prod (websocket.enabled: false),
-	// yet upstream subscription clients still run ping loops. A goroutine profile showed
-	// WSTransport.pingLoop at ~65% of all goroutines (1.5M) accumulating across reloads;
-	// zeroing PingInterval when client WS is disabled stops that leak.
 	DisableUpstreamSubscriptionPingWhenClientWebSocketDisabled atomic.Bool
 
 	// ExposeOperationSubgraphFetchCountContextField enables the
@@ -49,12 +44,6 @@ var (
 	// SizeAwarePlanCache is enabled.
 	PlanCacheCostCountsPlanTree atomic.Bool
 
-	// ShutdownDrain makes the router drain keep-alive connections for DRAIN_PERIOD before
-	// shutting the HTTP server down on a real stop (never on a config reload): every response
-	// carries "Connection: close" so pooled clients retire their connections instead of racing
-	// the shutdown and getting EOF. Default false; see item 13056979353. Without DRAIN_PERIOD > 0
-	// it has no effect.
-	ShutdownDrain atomic.Bool
 )
 
 func init() {
