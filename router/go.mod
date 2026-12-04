@@ -177,5 +177,3 @@ require (
 
 // Remember you can use Go workspaces to avoid using replace directives in multiple go.mod files
 // Use what is best for your personal workflow. See CONTRIBUTING.md for more information
-
-replace github.com/wundergraph/graphql-go-tools/v2 => github.com/mondaycom/graphql-go-tools/v2 v2.0.0-20261204155050-a93f5fda4d72
